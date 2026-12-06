@@ -225,7 +225,7 @@ body.cine #hud,body.cine #xhair{display:none!important}
     </div>
     <div class="row" style="margin-top:0"><button class="btn ghost small" id="tsfx"></button><button class="btn ghost small" id="tmus"></button></div>
     <div class="row" style="margin-top:0"><button class="btn ghost small" id="tcam"></button><button class="btn ghost small" id="tsens"></button><button class="btn ghost small" id="tinv"></button></div>
-    <div class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> drive · <b>Mouse</b> aim · <b>Click</b> fire · <b>1</b>–<b>4</b> weapons · <b>Shift</b> nitro · <b>Space</b> handbrake · <b>T</b> transform<br>Robot: <b>Space</b> jump, hold to boost · <b>Shift</b> dash/sprint · <b>Right-click</b> punch (in the air: ground-pound) · <b>Q</b> shield · <b>G</b> robot special<br>Camera: click the game to grab the mouse, move it to look around · <b>V</b> camera distance · <b>Esc</b> frees the mouse and pauses<br>Flying: steer with the mouse · <b>W</b> throttle · <b>S</b> brake · <b>Shift</b> boost · <b>A</b>/<b>D</b> roll · <b>Space</b>/<b>Q</b> climb/dive</div>
+    <div class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> drive · <b>Mouse</b> aim · <b>Click</b> fire · <b>1</b>–<b>4</b> weapons · <b>Shift</b> nitro · <b>Space</b> handbrake · <b>T</b> transform<br>Robot: <b>Space</b> jump, hold to boost · <b>Shift</b> dash/sprint · <b>Right-click</b> punch (in the air: ground-pound) · <b>Q</b> shield · <b>G</b> robot special<br>Camera: click the game to grab the mouse, move it to look around · <b>Tab</b> or <b>Esc</b> frees the cursor (press <b>Esc</b> again to pause) · <b>V</b> camera distance<br>Flying: steer with the mouse · <b>W</b> throttle · <b>S</b> brake · <b>Shift</b> boost · <b>A</b>/<b>D</b> roll · <b>Space</b>/<b>Q</b> climb/dive</div>
   </div>
 </section>
 
@@ -510,7 +510,8 @@ addEventListener('keydown', e => {
   if (game.state === 'play') {
     if (e.code === 'KeyF' && !e.repeat) toggleHeli();
     if (e.code === 'KeyC' && !e.repeat) startConcord();
-    if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
+    if (e.code === 'Tab') { e.preventDefault(); if (locked()) dropLock(); else wantLock(); }
+    if ((e.code === 'Escape' && performance.now() - (game.freeT || 0) > 400) || e.code === 'KeyP') pauseGame();
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) setWeapon(n);
     if (e.code === 'KeyT' && !e.repeat) toggleForm();
     if (e.code === 'KeyG' && !e.repeat) fireBarrage();
@@ -520,7 +521,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('mousemove', e => {
   if (document.pointerLockElement === canvas) {
-    if (game.state === 'play') { const k = .0024 * (save.sens || 1); game.camYaw -= e.movementX * k; game.camPitch = clamp(game.camPitch + e.movementY * k * (save.invY ? -1 : 1), -.5, 1.3); game.lookT = performance.now(); }
+    if (game.state === 'play') { const k = .0024 * (save.sens || 1), dx = clamp(e.movementX, -120, 120), dy = clamp(e.movementY, -120, 120); game.camYaw -= dx * k; game.camPitch = clamp(game.camPitch + dy * k * (save.invY ? -1 : 1), -.5, 1.3); game.lookT = performance.now(); }
     return;
   }
   mx = e.clientX; my = e.clientY; xh.style.transform = `translate(${mx}px,${my}px)`;
@@ -532,7 +533,8 @@ function lockFailed() { if (game.lockFail) return; game.lockFail = true; toast('
 document.addEventListener('pointerlockerror', () => lockFailed());
 document.addEventListener('pointerlockchange', () => {
   document.body.classList.toggle('locked', locked());
-  if (!locked() && game.state === 'play' && mouseLook() && !game.unlocking) pauseGame();
+  if (locked() && !game.lockHint) { game.lockHint = true; toast('Mouse look on. Press Tab or Esc to free the cursor (for the Spawn buttons), click the game to look again.'); }
+  if (!locked() && game.state === 'play') { game.freeT = performance.now(); mouseDown = false; }
   game.unlocking = false;
 });
 function dropLock() { if (locked()) { game.unlocking = true; document.exitPointerLock(); } }
