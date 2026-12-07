@@ -316,7 +316,7 @@ const GLBK = {
   thresh: { file: 'thresh.glb', solo: true, sc: 6.6, clip: 'transform_to_alt', feet: { r: ['bn_r_toe01_070', 'bn_l_toe01_065'], b: ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'] }, mouth: 'bn_jaw01_09', mo: 1.4 },
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
-  nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
+  nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, metal: .15, lift: 1.45, glow: .28, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' } },
 };
 const glbData = {};
@@ -327,7 +327,7 @@ function loadGLBs() {
     const sc = gltf.scene;
     // fully metallic materials go near-black without an environment map: cap metalness and lift dark textures where the config asks
     const hide = GLBK[k].hideRe;
-    sc.traverse(n => { if (hide && hide.test(n.name)) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); } });
+    sc.traverse(n => { if (hide && hide.test(n.name)) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); if (GLBK[k].glow && n.material.map && n.material.emissive) { n.material.emissive.setScalar(GLBK[k].glow); n.material.emissiveMap = n.material.map; n.material.needsUpdate = true; } } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
     glbData[k] = { proto: sc, clips };
   }, undefined, () => {});
@@ -447,7 +447,7 @@ function gaitGLB(R, tf) {
         glbAim(R, M.fa[i], M.wr[i], _gd.set(f[0] * sd, f[1], f[2]).clone(), sqw);
       }
       glbRobotGait(R, { ...s, punch: 0, aimR: 0, shield: 0, A: (s.A || 0) * (C.gaitA || 1) * (1 - W.hit * .7) * (1 - W.dash) }, kr, M);
-      glbRot(R, M.neck, GY, -sq * .6); glbRot(R, M.head, GY, -sq * .4);
+      const hk = C.headK ?? 1; glbRot(R, M.neck, GY, -sq * .6 * hk); glbRot(R, M.head, GY, -sq * .4 * hk);
       glbRot(R, M.chest, GX, -(s.pitch || 0) * .55 * W.aim * kr);
       glbRot(R, M.head, GX, -(s.pitch || 0) * .25 * W.aim * kr);
     } else glbRobotGait(R, s, kr, GLB_ROBOT[R.glbK]);
@@ -622,8 +622,13 @@ function blendGLB(R, tf) {
     }
     R.glbAction.setEffectiveWeight(1 - wsum);
     // three's mixer skips writing a bone whose blended value matches last frame's; we reset bones to rest every frame,
-    // so clear its last-frame accumulators to force every tracked bone to be written
-    for (const pm of R.glbMixer._bindings) { const st = pm.valueSize; pm.buffer.fill(NaN, st, 3 * st); }
+    // so poison last frame's accumulator to force every tracked bone to be written. This frame's accumulator starts
+    // from the bone's original value: a bone no playing clip touches is blended from it, and must never see the NaN
+    const prevA = R.glbMixer._accuIndex;
+    for (const pm of R.glbMixer._bindings) {
+      const st = pm.valueSize, b = pm.buffer, o = st + prevA * st, n = st + (prevA ^ 1) * st;
+      b.fill(NaN, o, o + st); b.copyWithin(n, 3 * st, 4 * st);
+    }
     R.glbMixer.update(0);
   }
   // keep the lowest foot planted while the gait swings the legs
@@ -3502,7 +3507,13 @@ function updateFx(dt) {
     const ty = best.kind === 'air' ? best.y : Math.min((best.hgt || 2.5) * .5, 3); T.head.rotation.y = Math.atan2(best.x - T.x, best.z - T.z);
     if (T.cd <= 0) { T.cd = .13; const dx = best.x - T.x, dy = ty - T.y, dz = best.z - T.z, n = Math.hypot(dx, dy, dz) || 1; shoot({ x: T.x + dx / n * 1.3, y: T.y, z: T.z + dz / n * 1.3, vx: dx / n * 150 + rand(-4, 4), vy: dy / n * 150, vz: dz / n * 150 + rand(-4, 4), owner: 'p', type: 'mg', dmg: 9, life: .6 }); if (Math.random() < .5) sfx('mg', T.x, T.z); }
   }
-  if (P && P.cloakT > 0) { P.cloakT -= dt; cloakLook(P.model.g, P.cloakT > 0); if (P.cloakT <= 0) toast('Cloak off'); }
+  if (P && P.cloakT > 0) {
+    P.cloakT -= dt; cloakLook(P.model.g, P.cloakT > 0);
+    // the last place the enemy saw you; it wanders off slowly as they search
+    const G = P.ghost || (P.ghost = { x: P.x, z: P.z, y: 0, r: 0, alive: false, kind: 'ghost', kx: 0, kz: 0, a: Math.random() * 6.3 });
+    G.a += rand(-1, 1) * dt; G.x += Math.sin(G.a) * 3 * dt; G.z += Math.cos(G.a) * 3 * dt;
+    if (P.cloakT <= 0) { P.ghost = null; toast('Cloak off'); }
+  }
   if (P && P.cloakT > 0 && P.model.g.userData.cloaked) { const o = .2 + .06 * Math.sin(ms.t * 9); for (const m of P.model.g.userData.cloakMs) m.opacity = o; }
 }
 function empBlast(x, z, R) {
@@ -3549,7 +3560,18 @@ const SPECIAL_W = {
     chunks(cx, 3 + P.py, cz, [0x6a6660, 0x3a342e], 10, 0, 0, 2); dust(cx, cz, 6, 3); sfx('crash', cx, cz, 20); game.shake = Math.max(game.shake, .6);
   },
   beam(w, o) {
-    const [dx, dy, dz] = o.dir(o.yaw, o.pitch); let best = null, bt = w.range, hitC = null;
+    // a sniper hits what's under the crosshair: pick the enemy on the camera ray and fire from the muzzle straight at it
+    // (the crosshair ray itself stops only at ground and buildings, so aiming at its end point passes over targets)
+    const fyOf = f => f.kind === 'air' ? f.y : (f.hgt || 2.5) * .5, ro = ray.ray.origin, rd = ray.ray.direction;
+    let lockF = game.airLock && game.airLock.alive ? game.airLock : null, lt = 1e9;
+    if (!lockF) for (const f of foes) {
+      if (!f.alive || Math.hypot(f.x - tmpV.x, f.z - tmpV.z) > w.range) continue;
+      const ox = f.x - ro.x, oy = fyOf(f) - ro.y, oz = f.z - ro.z, t = ox * rd.x + oy * rd.y + oz * rd.z;
+      if (t > 0 && t < lt && Math.hypot(ox - rd.x * t, oy - rd.y * t, oz - rd.z * t) < f.r + 1.6) { lt = t; lockF = f; }
+    }
+    const tx = lockF ? lockF.x : aim.x, ty = lockF ? fyOf(lockF) : aim.y, tz = lockF ? lockF.z : aim.z;
+    let dx = tx - tmpV.x, dy = ty - tmpV.y, dz = tz - tmpV.z; const dn = Math.hypot(dx, dy, dz) || 1; dx /= dn; dy /= dn; dz /= dn;
+    let best = null, bt = w.range, hitC = null;
     for (const f of foes) { if (!f.alive) continue; const fy = f.kind === 'air' ? f.y : (f.hgt || 2.5) * .5, ox = f.x - tmpV.x, oy = fy - tmpV.y, oz = f.z - tmpV.z, t = ox * dx + oy * dy + oz * dz; if (t < 0 || t > bt) continue; if (Math.hypot(ox - dx * t, oy - dy * t, oz - dz * t) < f.r + 1.2) { bt = t; best = f; } }
     for (let t = 2; t < bt; t += 1.5) { const x = tmpV.x + dx * t, y = tmpV.y + dy * t, z = tmpV.z + dz * t; if (y < 0) { bt = t; best = null; break; } const c = world.colliders.find(c => c.bld && !c.dead && y < c.hgt && Math.abs(x - c.x) < c.hw && Math.abs(z - c.z) < c.hd); if (c) { bt = t; hitC = c; best = null; break; } }
     const ex = tmpV.x + dx * bt, ey = tmpV.y + dy * bt, ez = tmpV.z + dz * bt;
@@ -3675,7 +3697,8 @@ function updatePlayer(dt) {
     return;
   }
   P.repairCd -= dt; if (P.invT > 0) P.invT -= dt;
-  if (P.canMech) tickSpecialToggle(dt);
+  // the special recharges only once its effect has run out
+  if (P.canMech && P.special < 1 && !P.spA && !(P.beamT > 0 || P.cloakT > 0 || P.odT > 0 || P.bladeT > 0 || P.ramT > 0 || P.burrowT > 0 || P.salvoT > 0)) P.special = Math.min(1, P.special + dt / SPECIAL_CD);
   if (P.odT > 0 && P.form !== 'robot') { P.odT -= dt; P.nitro = Math.max(P.nitro, .5); }
   P.fl = floorAt(P.x, P.z, P.r, P.py); const flc = FLC;
   if (P.py < P.fl && P.fl - P.py < 1.8 && P.form !== 'heli' && !P.hfDir) { P.py = P.fl; if (P.vy < 0) P.vy = 0; }
@@ -4068,41 +4091,15 @@ function shockwave(x, z, R, dmg, byPlayer, big) {
     for (const a of allies) if (a.alive && Math.hypot(a.x - x, a.z - z) - a.r < R) hurtAlly(a, dmg * .7);
   }
 }
-// specials have no reload: G switches the current form's special on and off.
-// While on, lasting effects (beams, cloak, overdrive, blades, ram, burrow) are held and one-shot specials keep repeating.
+const SPECIAL_CD = 12; // seconds for a special attack to recharge, counted from when its effect ends
 function fireBarrage() {
   if (!P || !P.alive || !ms || ms.ended || !P.canMech) return;
-  if (P.spOn) { specialOff(); return; }
-  if (P.tfDir || P.hfDir || P.concordT < 0) { toast('Finish transforming first'); return; }
-  P.spOn = true; P.spGap = 0; toast(`${spName()}: on · G to stop`); sfx('alarm');
-  startSpecial(); hudForm();
-}
-function startSpecial() {
   if (P.spA) return;
-  P.special = 1;
+  if (P.tfDir || P.hfDir || P.concordT < 0) { toast('Finish transforming first'); return; }
+  if (P.special < 1) { toast(P.special > 0 || !(P.beamT > 0 || P.cloakT > 0 || P.odT > 0 || P.bladeT > 0 || P.ramT > 0 || P.burrowT > 0 || P.salvoT > 0) ? `${spName()} recharging: ${Math.max(1, Math.ceil((1 - P.special) * SPECIAL_CD - .05))} s` : `${spName()} is still active`); sfx('click'); return; }
+  P.special = 0;
   P.spA = { t: 0, dur: P.form === 'robot' ? .65 : .8, form: P.form, fired: false, ring: 0 };
-  sfx('transform');
-}
-function specialOff(quiet) {
-  if (!P || !P.spOn) return;
-  P.spOn = false;
-  if (P.beamT > .3) P.beamT = .3;
-  if (P.cloakT > 0) P.cloakT = .001;
-  if (P.burrowT > .05) P.burrowT = .05;
-  P.bladeT = 0; P.ramT = 0; P.odT = 0;
-  if (!quiet) { toast(`${spName()}: off`); sfx('click'); }
-  hudForm();
-}
-function tickSpecialToggle(dt) {
-  P.special = 1;
-  if (!P.spOn) return;
-  if (!P.alive || P.tfDir || P.hfDir || P.concordT < 0 || !ms || ms.ended) { specialOff(true); return; }
-  const hold = (k, v) => { if (P[k] > 0 && P[k] < v) P[k] = v; };
-  hold('beamT', .6); hold('bladeT', .5); hold('ramT', .4); hold('cloakT', 1); hold('odT', 1); hold('burrowT', .5);
-  if (P.spA) { P.spGap = 1.2; return; }
-  if (P.beamT > 0 || P.bladeT > 0 || P.ramT > 0 || P.cloakT > 0 || P.odT > 0 || P.burrowT > 0) return;
-  P.spGap = (P.spGap || 0) - dt;
-  if (P.spGap <= 0) startSpecial();
+  sfx('transform'); sfx('alarm');
 }
 // the wind-up: vehicles half-unfold, beasts rear and roar, robots crouch and charge, fliers barrel-roll
 function tickSpecial(dt) {
@@ -4137,11 +4134,11 @@ function spName() {
 }
 function comboSpecial(k) {
   P.special = 0; const D = P.dmgMul;
-  if (k === 'beam') { P.beamT = 2.4; P.beamHit = new Set(); P.podT = 2.4; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
-  if (k === 'inferno') { P.beamT = 2.4; P.beamHit = new Set(); sfx('roar', P.x, P.z); sfx('alarm'); toast(spName()); game.shake = Math.max(game.shake, .6); return; }
-  if (k === 'burrow') { P.burrowT = 3.5; P.invT = Math.max(P.invT || 0, 3.5); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
+  if (k === 'beam') { P.beamT = 5; P.beamHit = new Set(); P.podT = 5; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
+  if (k === 'inferno') { P.beamT = 5; P.beamHit = new Set(); sfx('roar', P.x, P.z); sfx('alarm'); toast(spName()); game.shake = Math.max(game.shake, .6); return; }
+  if (k === 'burrow') { P.burrowT = 7; P.invT = Math.max(P.invT || 0, 7); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
   if (k === 'ram') {
-    P.ramT = 1.5; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 1.5); P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Ram charge!');
+    P.ramT = 3; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 3); P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Ram charge!');
   } else if (k === 'roar') {
     sfx('roar', P.x, P.z); empBlast(P.x, P.z, 30); shockwave(P.x, P.z, 26, 220 * D, true, true); later(.25, () => P && shockwave(P.x, P.z, 40, 90 * D, true, true)); toast('Primal roar: everything nearby is stunned');
   } else if (k === 'carpet') {
@@ -4152,7 +4149,7 @@ function comboSpecial(k) {
       shoot({ x: P.x - fz * sd * 2, y: P.py - 1, z: P.z + fx * sd * 2, vx: P.vx * .8, vy: -4, vz: P.vz * .8, grav: 30, owner: 'p', type: 'bigshell', dmg: 140 * D, splash: 9, life: 6 });
     });
   } else if (k === 'salvo') {
-    P.podT = 2.4; P.salvoT = 2.6; sfx('alarm'); toast('Siege salvo');
+    P.podT = 5; P.salvoT = 5; sfx('alarm'); toast('Siege salvo');
     const tg = foes.filter(f => f.alive && dist(f, P) < 160).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 12);
     for (let i = 0; i < 12; i++) later(.15 + i * .1, () => {
       if (!P || !P.alive) return;
@@ -4207,17 +4204,17 @@ function robotSpecial(B) {
     for (let a = 0; a < TAU; a += .12) for (const r of [8, 20, 34]) emit(P.x + Math.sin(a) * r, Math.max(P.py, -.4) + 1.5, P.z + Math.cos(a) * r, { vx: Math.sin(a) * 30, vy: 0, vz: Math.cos(a) * 30, color: 0x60e0ff, life: .6, size: .7, grow: -.8 });
     sfx('shield'); sfx('alarm'); game.shake = Math.max(game.shake, .4); toast(`Sonar pulse: ${n} hit and stunned`); return;
   }
-  if (B.spK === 'blades') { P.bladeT = 4; sfx('dash'); sfx('alarm'); toast('Blade storm: spin into them'); return; }
+  if (B.spK === 'blades') { P.bladeT = 8; sfx('dash'); sfx('alarm'); toast('Blade storm: spin into them'); return; }
   if (B.spK === 'firestorm') {
     const D = P.dmgMul; sfx('roar', P.x, P.z);
     for (let i = 0; i < 16; i++) later(i * .05, () => { if (!P) return; const a = i / 8 * TAU, r = i < 8 ? 12 : 22; explode(P.x + Math.sin(a) * r, 1, P.z + Math.cos(a) * r, 7, 110 * D, 'p', false); });
     for (const f of foes) if (f.alive && Math.hypot(f.x - P.x, f.z - P.z) < 28) f.burn = 5;
     toast('Firestorm'); return;
   }
-  if (B.spK === 'cloak') { P.cloakT = 10; sfx('shield'); toast('Cloaked for 10 s: enemies can barely hit you'); return; }
+  if (B.spK === 'cloak') { P.cloakT = 20; sfx('shield'); toast('Cloaked for 20 s: enemies lose track of you'); return; }
   if (B.spK === 'heal') { healPulse(.6, 45); P.nitro = 1; toast('Repair pulse'); return; }
   if (B.spK === 'overdrive') {
-    P.odT = 7; P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Overdrive: double fire rate, +45% speed');
+    P.odT = 14; P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Overdrive: double fire rate, +45% speed');
     for (let i = 0; i < 20; i++) emit(P.x, rand(1, 9) * B.sc, P.z, { vx: rand(-9, 9), vy: rand(1, 5), vz: rand(-9, 9), color: pick([0x7affd0, 0x8ae0ff]), life: .5, size: 1.2, grow: -1.5 });
   } else if (B.spK === 'quake') {
     P.quake = true; sfx('roar');
@@ -4427,7 +4424,13 @@ function updateFortress(f, dt) {
 
 
 // ---------- foes ----------
+// cloaked: foes further than this hunt the spot where they last saw the player instead
+const CLOAK_SEE = 9;
 function targetFor(f) {
+  const t = targetFor0(f);
+  return t === P && P.cloakT > 0 && P.ghost && dist(f, P) > CLOAK_SEE ? P.ghost : t;
+}
+function targetFor0(f) {
   if (allies.length && f.prefAlly) {
     let best = null, bd = 1e9;
     for (const a of allies) if (a.alive) { const d = dist(f, a) - a.r; if (d < bd) { bd = d; best = a; } }
@@ -7187,7 +7190,7 @@ function drawMini() {
 let hudT = 0;
 function hudForm() {
   const el = $('#form'), sw = $('#spwrap');
-  { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>${P.spOn ? ' · ON' : ''}`; }
+  { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>`; }
   if (!P || !P.canMech) { el.style.display = sw.style.display = 'none'; return; }
   el.style.display = sw.style.display = 'block';
   const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && !glbSolo(P.kind) ? ' · <b>C</b> Concord' : '');
