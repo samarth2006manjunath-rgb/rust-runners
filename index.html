@@ -315,7 +315,7 @@ const GLBK = {
   thresh: { file: 'thresh.glb', solo: true, sc: 6.6, clip: 'transform_to_alt', feet: { r: ['bn_r_toe01_070', 'bn_l_toe01_065'], b: ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'] }, mouth: 'bn_jaw01_09', mo: 1.4 },
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
-  nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.0, 1.0], gaitA: .7,
+  nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' } },
 };
 const glbData = {};
@@ -376,6 +376,17 @@ function glbSwing(R, n, child, a) {
   if (_gb.lengthSq() < .01) _gb.set(-1, 0, 0);
   glbRot(R, n, _gb.normalize().clone(), a);
 }
+// turn a limb so it points along dir (GLB space), by weight w
+const _gd = new THREE.Vector3();
+function glbAim(R, n, child, dir, w) {
+  const b = R.glbBones[n], c = R.glbBones[child]; if (!b || !c || !w) return;
+  b.updateWorldMatrix(true, true);
+  R.glb.worldToLocal(b.getWorldPosition(_ga)); R.glb.worldToLocal(c.getWorldPosition(_gb));
+  _gb.sub(_ga).normalize(); _gd.copy(dir).normalize();
+  const a = Math.acos(clamp(_gb.dot(_gd), -1, 1)); _gb.cross(_gd);
+  if (_gb.lengthSq() < 1e-6) return;
+  glbRot(R, n, _gb.normalize().clone(), a * w);
+}
 // turn a group of sibling bones rigidly about another bone's joint (for limbs split into unparented parts)
 const _gpv = new THREE.Vector3(), _gpl = new THREE.Vector3();
 function glbPiv(R, names, pivot, ax, a) {
@@ -427,6 +438,12 @@ function gaitGLB(R, tf) {
       const sqw = C.square ? kr * Math.max(0, 1 - W.hit - W.aim - W.dash) : 0, sq = sqw * (C.square ? C.square[0] + C.square[1] : 0);
       glbRot(R, M.pelvis, GY, sqw * (C.square ? C.square[0] : 0));
       glbRot(R, M.chest, GY, sqw * (C.square ? C.square[1] : 0));
+      // let the guard drop: upper arms hang at the sides, forearms slightly forward
+      if (C.arms) for (let i = 0; i < 2; i++) {
+        const sd = i ? 1 : -1, [u, f] = C.arms;
+        glbAim(R, M.ua[i], M.fa[i], _gd.set(u[0] * sd, u[1], u[2]).clone(), sqw);
+        glbAim(R, M.fa[i], M.wr[i], _gd.set(f[0] * sd, f[1], f[2]).clone(), sqw);
+      }
       glbRobotGait(R, { ...s, punch: 0, aimR: 0, shield: 0, A: (s.A || 0) * (C.gaitA || 1) * (1 - W.hit * .7) * (1 - W.dash) }, kr, M);
       glbRot(R, M.neck, GY, -sq * .6); glbRot(R, M.head, GY, -sq * .4);
       glbRot(R, M.chest, GX, -(s.pitch || 0) * .55 * W.aim * kr);
@@ -602,6 +619,9 @@ function blendGLB(R, tf) {
       wsum = Math.min(1, wsum);
     }
     R.glbAction.setEffectiveWeight(1 - wsum);
+    // three's mixer skips writing a bone whose blended value matches last frame's; we reset bones to rest every frame,
+    // so clear its last-frame accumulators to force every tracked bone to be written
+    for (const pm of R.glbMixer._bindings) { const st = pm.valueSize; pm.buffer.fill(NaN, st, 3 * st); }
     R.glbMixer.update(0);
   }
   // keep the lowest foot planted while the gait swings the legs
