@@ -326,15 +326,15 @@ function attachThreshGLB(R) {
   if (!threshGLBData || R.glb) return;
   const sc = threshGLBData.proto; if (sc.parent) sc.parent.remove(sc);
   sc.scale.setScalar(THRESH_SC);
-  const bones = {};
-  sc.traverse(n => { if (n.isBone) bones[n.name] = n; });
+  const bones = {}, rest = [];
+  sc.traverse(n => { if (n.isBone) { bones[n.name] = n; rest.push([n, n.quaternion.clone(), n.position.clone()]); } });
   const mixer = new THREE.AnimationMixer(sc);
   const toAlt = threshGLBData.clips['transform_to_alt'];
   let action = null;
   if (toAlt) { action = mixer.clipAction(toAlt); action.clampWhenFinished = true; action.loop = THREE.LoopOnce; action.play(); action.time = 0; mixer.update(0); }
   R.root.parent.add(sc);
   R.glb = sc; R.glbMixer = mixer; R.glbAction = action;
-  R.glbBones = bones; R.glbY0 = sc.position.y;
+  R.glbBones = bones; R.glbRest = rest; R.glbY0 = sc.position.y;
   R.glbClips = threshGLBData.clips;
 }
 function poseThreshGLB(R, s, beast) {
@@ -449,6 +449,8 @@ function blendThreshGLB(R, tf) {
   for (const p of R.panels) if (!p.gone) p.g.visible = false;
   if (R.xcar) for (const v of R.xcar) v.visible = false;
   if (R.glbAction && R.glbClips['transform_to_alt']) {
+    // bones without tracks in the clip would otherwise keep last frame's gait rotation and drift
+    for (const [b, q, p] of R.glbRest) { b.quaternion.copy(q); b.position.copy(p); }
     R.glbAction.stop(); R.glbAction.reset();
     R.glbAction.clampWhenFinished = true; R.glbAction.loop = THREE.LoopOnce;
     R.glbAction.time = tf * R.glbClips['transform_to_alt'].duration;
@@ -5450,7 +5452,7 @@ function placePiece(g, x, z, h, slot, u, arc) {
 }
 function tickConcord(dt) {
   if (!P) return;
-  if (P.alive && P.canMech && !P.concordT && ms && ms.concordOK && !ms.ended && game.mode !== 'story' && P.concord < 1) {
+  if (P.alive && P.canMech && P.kind !== 'thresh' && !P.concordT && ms && ms.concordOK && !ms.ended && game.mode !== 'story' && P.concord < 1) {
     P.concord = Math.min(1, P.concord + dt / 40);
     if (P.concord >= 1) { toast('Concord ready: press C'); hudForm(); }
   }
