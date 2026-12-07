@@ -987,15 +987,12 @@ const CARS = {
   vesper: { name: 'Vesper', desc: 'A street racer that stands up as a blade-armed ninja. The fastest thing on the map, and the most fragile.', hp: 150, spd: 52, acc: 50, turn: 3.4, grip: 4.6, mass: .7, armor: 1.15, color: 0x2a2432, stats: [5, 5, 1, 1] },
   haulgrim: { name: 'Haulgrim', desc: 'A crane truck. The grapple hook drags enemies in or hauls you up buildings; the wrecking ball knocks them flat.', hp: 420, spd: 30, acc: 21, turn: 1.9, grip: 8, mass: 2.4, armor: .78, color: 0xd0a020, stats: [2, 2, 4, 4] },
   nightglass: { name: 'Nightglass', desc: 'A grey fighter jet. Cloaks (G as a robot), snipes from range, drops EMP bombs that freeze enemies.', hp: 250, spd: 42, acc: 36, turn: 2.7, grip: 6, mass: .95, armor: .95, color: 0xa2a6ae, stats: [5, 4, 2, 1] },
-  ripjaw: { name: 'Ripjaw', desc: 'Primal. A raptor: fast and all claws. Right-click to pounce.', hp: 280, spd: 44, acc: 40, turn: 3, grip: 7, mass: 1.2, armor: .95, color: 0x4a6a34, stats: [5, 4, 2, 3], beast: true },
   cinderhorn: { name: 'Cinderhorn', desc: 'Primal. A horned charger that breathes fire. Right-click to gore. G charges horns-first, setting everything it hits alight. Stands up as a robot wearing its frill like a shield.', hp: 480, spd: 34, acc: 30, turn: 2.2, grip: 9, mass: 2.4, armor: .75, color: 0x8a5a2a, stats: [3, 3, 4, 5], beast: true },
-  stormtail: { name: 'Stormtail', desc: 'Primal. A sea serpent. Swims fast through rivers and the ocean, and breathes lightning that jumps between targets.', hp: 430, spd: 32, acc: 24, turn: 2.2, grip: 8, mass: 2.4, armor: .8, color: 0x2a5a78, stats: [3, 3, 4, 4], beast: true },
   mirehulk: { name: 'Mirehulk', desc: 'Primal. A long-necked swamp titan. Wades and swims through rivers and the ocean. G rears up and stamps a tremor that flattens everything around it. Stands up as a robot with the long neck on its back.', hp: 640, spd: 28, acc: 20, turn: 1.7, grip: 10, mass: 3.6, armor: .6, color: 0x3e4a30, stats: [2, 2, 5, 4], beast: true },
   mender: { name: 'Mender', desc: 'An ambulance. Heals itself and its allies, drops auto-turrets, and keeps the fight going.', hp: 360, spd: 37, acc: 28, turn: 2.2, grip: 7.5, mass: 1.7, armor: .85, color: 0xe6e2da, stats: [3, 3, 3, 2] },
   gyro: { name: 'Gyro', desc: 'A gunship helicopter. Hovers and strafes, then lands as a robot with its rotor spinning on its fist like a saw.', hp: 250, spd: 38, acc: 32, turn: 2.8, grip: 6, mass: 1, armor: .95, color: 0x3a6a4a, stats: [4, 4, 2, 2] },
   quarry: { name: 'Quarry', desc: 'A mining drill truck. Its special burrows underground and erupts under enemies. Stands up with a drill for a hand.', hp: 420, spd: 30, acc: 22, turn: 2, grip: 8.5, mass: 2.4, armor: .8, color: 0xd8a020, stats: [2, 2, 4, 4] },
   vaultline: { name: 'Vaultline', desc: 'A freight locomotive. Only runs on its rails, but nothing on the track survives it. Stands up as a heavyweight.', hp: 620, spd: 46, acc: 20, turn: 1, grip: 9, mass: 5, armor: .6, color: 0x2a3a2a, stats: [4, 1, 5, 5] },
-  pyrecrest: { name: 'Pyrecrest', desc: 'Primal. A fire phoenix with a trail of flame. Once per life it is reborn from its own ashes.', hp: 280, spd: 34, acc: 30, turn: 2.6, grip: 6, mass: 1, armor: .9, color: 0xc8401a, stats: [4, 5, 2, 2], beast: true },
   brinehull: { name: 'Brinehull', desc: 'A submarine. Crawls on land, but in water it dives (Q) and surfaces (Space) and fires homing torpedoes. Stands up as a deep-sea diver.', hp: 440, spd: 26, acc: 20, turn: 2, grip: 8, mass: 2.6, armor: .8, color: 0x2a4a5a, stats: [2, 3, 4, 3] },
   malgrave: { name: 'Malgrave', desc: 'A warlord from the old war. Flies as an alien attack ship with hooked blade wings, then lands as a towering tyrant with a cannon on his arm. In siege mode (F) his special fires a purple annihilation beam.', hp: 520, spd: 40, acc: 32, turn: 2.5, grip: 6.5, mass: 1.6, armor: .8, color: 0xb4b4bc, stats: [4, 4, 4, 3] },
   rook: { name: 'Armored truck', desc: "A Hollow defector's transport. Stands up as Rook, and takes to the air as a gunship (F).", hp: 300, spd: 36, acc: 27, turn: 2.1, grip: 7, mass: 1.8, armor: .85, color: 0x4a4a52, stats: [3, 3, 4, 3] },
@@ -1020,16 +1017,13 @@ Object.assign(BOT, {
   vesper: { ...BOT.buggy, base: 'racer', name: 'Vesper', as: 'Vesper', role: 'blade runner', sp: 'Overdrive', spK: 'overdrive', eye: 0xc070ff, sc: .84, wd: .78, walk: 14, sprint: 24, dash: 52, jump: 21, jet: 54, punch: 130, pT: .3 },
   haulgrim: { ...BOT.pickup, base: 'tow', name: 'Haulgrim', as: 'Haulgrim', role: 'wrecker', sp: 'Quake slam', spK: 'quake', eye: 0xffb030, sc: 1.2, wd: 1.3, punch: 300, reach: 14, armor: .42, mass: 11 },
   nightglass: { ...BOT.kestrel, base: 'stealth', name: 'Nightglass', as: 'Nightglass', role: 'stealth striker', sp: 'Cloak', spK: 'cloak', eye: 0xff2a40, flySpd: [60, 96] },
-  ripjaw: { ...BOT.thresh, base: 'raptor', name: 'Ripjaw', as: 'Ripjaw', role: 'pack hunter', sp: 'Overdrive', spK: 'overdrive', eye: 0x9aff4a, gsc: .72, r: 2.4, carR: 2.5, carCam: 18, cam: .9, walk: 12, sprint: 20, dash: 44, jump: 18, jet: 46, punch: 170, pT: .4, armor: .55, mass: 6, crush: 2.4 },
   cinderhorn: { ...BOT.bastion, base: 'bastion', name: 'Cinderhorn', as: 'Cinderhorn', role: 'horned charger', sp: 'Quake stomp', spK: 'quake', eye: 0xff7a20, sc: 1.2, walk: 8.5, sprint: 14, dash: 28, armor: .45, mass: 11 },
-  stormtail: { ...BOT.thresh, base: 'serpent', name: 'Stormtail', as: 'Stormtail', role: 'sea serpent', sp: 'Repair pulse', spK: 'heal', eye: 0x60e0ff, swim: true, carR: 2.6 },
   mirehulk: { ...BOT.bastion, base: 'bastion', name: 'Mirehulk', as: 'Mirehulk', role: 'swamp titan', sp: 'Quake stomp', spK: 'quake', eye: 0x8aff5a, swim: true, sc: 1.35, walk: 7, sprint: 11, armor: .32, mass: 16 },
   mender: { ...BOT.pickup, base: 'ambulance', name: 'Mender', as: 'Mender', role: 'field medic', sp: 'Repair pulse', spK: 'heal', eye: 0x7aff9a },
   brinehull: { ...BOT.pickup, base: 'sub', name: 'Brinehull', as: 'Brinehull', role: 'deep diver', sp: 'Sonar pulse', spK: 'sonar', eye: 0x60e0ff, swim: true, sub: true, sc: 1.12, wd: 1.25, carR: 2.8, carCam: 20, mass: 10, punch: 240, armor: .44 },
   gyro: { ...BOT.kestrel, base: 'gyro', name: 'Gyro', as: 'Gyro', role: 'rotor blade', sp: 'Blade storm', spK: 'blades', flySpd: [36, 58], eye: 0x7aff9a },
   quarry: { ...BOT.pickup, base: 'drill', name: 'Quarry', as: 'Quarry', role: 'tunneler', sp: 'Quake slam', spK: 'quake', burrow: true, eye: 0xffb030, sc: 1.15, wd: 1.25, punch: 260, armor: .44, mass: 10 },
   vaultline: { ...BOT.rig, base: 'train', name: 'Vaultline', as: 'Vaultline', role: 'freight brawler', sp: 'Quake slam', spK: 'quake', rail: true, eye: 0xfff0c0, sc: 1.35, wd: 1.45, punch: 320, armor: .34 },
-  pyrecrest: { ...BOT.skyrend, base: 'skyrend', name: 'Pyrecrest', as: 'Pyrecrest', role: 'phoenix', sp: 'Firestorm', spK: 'firestorm', eye: 0xffd040, rebirth: true },
   malgrave: { ...BOT.kestrel, base: 'warjet', name: 'Malgrave', as: 'Malgrave', role: 'warlord', sp: 'Tyrant slam', spK: 'quake', beam: true, flySpd: [58, 92], eye: 0xc040ff, sc: 1.15, wd: 1.08, r: 2.8, cam: 1.1, carR: 3, carCam: 23, punch: 260, reach: 12, armor: .45, mass: 9, crush: 2.8 },
   overlord: { ...BOT.vexis, base: 'vexis', name: 'Overlord', as: 'the Overlord', sc: 2.6, eye: 0xc040ff, r: 6 },
 });
@@ -1120,16 +1114,13 @@ const LOADOUT = {
   vesper: ['blade', 'needle', 'scatter', 'seeker'],
   haulgrim: ['grapple', 'wreckball', 'grenade', 'hmg'],
   nightglass: ['sniper', 'emp', 'seeker', 'vulcan'],
-  ripjaw: ['claws', 'spikes', 'needle', 'seeker'],
   cinderhorn: ['breath', 'lance', 'magma', 'hmg'],
-  stormtail: ['lightning', 'breath', 'magma', 'spikes'],
   mirehulk: ['mortar', 'lightning', 'spikes', 'hmg'],
   mender: ['heal', 'turret', 'minigun', 'grenade'],
   brinehull: ['torpedo', 'hmg', 'seeker', 'mines'],
   gyro: ['minigun', 'seeker', 'rocket', 'bombs'],
   quarry: ['hmg', 'flame', 'grenade', 'mines'],
   vaultline: ['cannon', 'hmg', 'mortar', 'scatter'],
-  pyrecrest: ['breath', 'plasma', 'magma', 'bombs'],
   malgrave: ['vulcan', 'plasma', 'seeker', 'bombs'],
 };
 const weps = () => (P && P.concordT > 0 && P.cWeps ? P.cWeps : LOADOUT[P ? P.kind : game.car] || LOADOUT.muscle).map(k => WP[k]);
@@ -1346,16 +1337,13 @@ const RSTY = {
   vesper: { t: 'slim', h: 'blade', hand: 'blade', ft: 'talon', sh: 'none', lw: .72, tr: 0x8a40d0, fr: [0x18161e, 0x3a3444] },
   haulgrim: { t: 'brute', h: 'cage', hand: 'hook', ft: 'boot', sh: 'round', lw: 1.2, tr: 0x1a1816, fr: [0x2a2622, 0x6a5a3a] },
   nightglass: { t: 'seeker', h: 'spire', hand: 'needle', ft: 'heel', sh: 'none', lw: .74, tr: 0xc8202a, fr: [0x1a1b20, 0x3a3d45] },
-  ripjaw: { t: 'beast', h: 'snout', hand: 'claw', ft: 'talon', sh: 'none', lw: .85, tr: 0x2a3a20 },
   cinderhorn: { t: 'barrel', h: 'horn', hand: 'big', ft: 'boot', sh: 'round', lw: 1.15, tr: 0x8a5a2a },
-  stormtail: { t: 'sea', h: 'finhead', hand: 'claw', ft: 'flipper', sh: 'round', tr: 0x60a0c0, fr: [0x1a2a36, 0x3a5a6a] },
   mirehulk: { t: 'barrel', h: 'horn', hand: 'big', ft: 'boot', sh: 'round', lw: 1.25, tr: 0x3e4a30 },
   mender: { t: 'round', h: 'medic', hand: 'fist', ft: 'boot', sh: 'round', tr: 0xc02020, fr: [0x6a6a70, 0xb8b8bc] },
   gyro: { t: 'slim', h: 'visor', hand: 'fist', ft: 'jet', sh: 'round', lw: .9, tr: 0x7aff9a, fr: [0x22302a, 0x4a5a4e] },
   quarry: { t: 'brute', h: 'dome', hand: 'big', ft: 'tread', sh: 'box', lw: 1.2, tr: 0xd8a020, fr: [0x2a2622, 0x5a5040] },
   vaultline: { t: 'siege', h: 'porthole', hand: 'big', ft: 'boot', sh: 'round', lw: 1.3, tr: 0xd8a838, fr: [0x1a1e1a, 0x3a4a3a] },
   malgrave: { t: 'v', h: 'warhelm', hand: 'fist', ft: 'jet', sh: 'spike', lw: 1.05, tr: 0x7a3ae0, fr: [0x24222a, 0x6a6a74] },
-  pyrecrest: { t: 'v', h: 'beak', hand: 'claw', ft: 'talon', sh: 'spike', lw: .85, tr: 0xffa020, fr: [0x3a1a12, 0x7a3020] },
   brinehull: { t: 'barrel', h: 'porthole', hand: 'big', ft: 'boot', sh: 'round', lw: 1.15, tr: 0xe0a030, fr: [0x1a2630, 0x3a4a56] },
 };
 function buildMech(o = {}) {
@@ -2245,7 +2233,6 @@ function mechExtras(k, R, color, acc) {
   if (k === 'torrent') robo(R.sh[1], v => { box(1.4, 1.2, 2.2, color, .5, 1.3, -.2, v); cyl(.32, 5, 0x3a4228, .5, 1.35, 2.2, v).rotation.x = H; });
   else if (k === 'mender') robo(R.waist, v => { box(1, .32, .1, 0xc02020, 0, 2.4, 1, v); box(.32, 1, .1, 0xc02020, 0, 2.4, 1, v); });
   else if (k === 'malgrave') robo(R.armF[1], v => { cyl(.5, 2.6, 0x3a3842, .35, -1.3, .45, v); cyl(.36, .12, MB(0xb070ff), .35, -2.62, .45, v).userData.noFlash = true; for (const y of [-.6, -1.4]) cyl(.56, .16, 0x7a3ae0, .35, y, .45, v); });
-  else if (k === 'stormtail') robo(R.waist, v => { for (let i = 0; i < 4; i++) mesh(CONE, 0x60e0ff, .25, 1.2, .25, 0, 1 + i * .8, -1, v).rotation.x = -.5; });
   R.xcar = [];
 }
 function poseMech(R, s) {
@@ -3235,7 +3222,6 @@ function hurtPlayer(amt) {
   P.hp -= amt; ms.dmg += amt; P.hurtT = Math.min(1, P.hurtT + amt / 25);
   if (amt > 4) sfx('hurt');
   carStageFx(P);
-  if (P.hp <= 0 && P.bot && P.bot.rebirth && !P.reborn) { rebirth(); return; }
   if (P.hp <= 0) {
     P.hp = 0; P.alive = false; blacken(P.model);
     explode(P.x, 1.2, P.z, 8, 0, 'p', true);
@@ -3914,7 +3900,6 @@ function updateCarPlayer(dt) {
 function beastBite() {
   if (P.biteT > 0) return;
   P.biteT = .7; sfx('whoosh'); if (glbSolo(P.kind)) sfx('roar', P.x, P.z);
-  if (P.kind === 'ripjaw') { P.vx += Math.sin(P.h) * 26; P.vz += Math.cos(P.h) * 26; P.vy = Math.max(P.vy, 9); }
   later(.25, () => {
     if (!P || !P.alive || !P.model.mech || P.form === 'robot') return;
     const fx = Math.sin(P.h), fz = Math.cos(P.h), hx = P.x + fx * 7, hz = P.z + fz * 7; let hit = false;
@@ -4293,12 +4278,6 @@ function robotSpecial(B) {
     sfx('shield'); sfx('alarm'); game.shake = Math.max(game.shake, .4); toast(`Sonar pulse: ${n} hit and stunned`); return;
   }
   if (B.spK === 'blades') { P.bladeT = 8; sfx('dash'); sfx('alarm'); toast('Blade storm: spin into them'); return; }
-  if (B.spK === 'firestorm') {
-    const D = P.dmgMul; sfx('roar', P.x, P.z);
-    for (let i = 0; i < 16; i++) later(i * .05, () => { if (!P) return; const a = i / 8 * TAU, r = i < 8 ? 12 : 22; explode(P.x + Math.sin(a) * r, 1, P.z + Math.cos(a) * r, 7, 110 * D, 'p', false); });
-    for (const f of foes) if (f.alive && Math.hypot(f.x - P.x, f.z - P.z) < 28) f.burn = 5;
-    toast('Firestorm'); return;
-  }
   if (B.spK === 'cloak') { P.cloakT = 20; sfx('shield'); toast('Cloaked for 20 s: enemies lose track of you'); return; }
   if (B.spK === 'heal') { healPulse(.6, 45); P.nitro = 1; toast('Repair pulse'); return; }
   if (B.spK === 'overdrive') {
@@ -5648,7 +5627,7 @@ function limbDeco(R, k, i, arm) {
   const robo = (bone, f) => { const v = new THREE.Group(); bone.add(v); f(v); R.vis.push({ v, w0: .55, w1: 1, f: 1 }); };
   const gl = m => { m.userData.noFlash = true; m.castShadow = false; return m; };
   const wheel = (v, x, y, z) => { cyl(.75, .55, 0x1b1816, x, y, z, v).rotation.z = H; cyl(.4, .6, 0x8a8580, x, y, z, v).rotation.z = H; };
-  const BEAST = ['thresh', 'bastion', 'cinderhorn', 'mirehulk', 'ripjaw', 'stormtail', 'skyrend', 'pyrecrest'].includes(k);
+  const BEAST = ['thresh', 'bastion', 'cinderhorn', 'mirehulk', 'skyrend'].includes(k);
   if (arm) {
     robo(R.armU[i], v => { box(1.4, 1.9, 1.4, c, 0, -1.1, 0, v); box(1.46, .26, 1.46, tr, 0, -.25, 0, v); });
     robo(R.armF[i], v => {
@@ -5661,7 +5640,7 @@ function limbDeco(R, k, i, arm) {
       else if (k === 'torrent') { cyl(.36, 4, 0x3a4228, sd * .95, -2.2, .2, v); box(.9, .9, .9, 0x4d5a36, sd * .95, -.4, .2, v); }
       else if (k === 'mender') { box(.12, .9, .3, 0xc02020, sd * .85, -1, 0, v); box(.12, .3, .9, 0xc02020, sd * .85, -1, 0, v); gl(box(1.2, .14, 1.2, MB(0x7aff9a), 0, -1.75, 0, v)); }
       else if (k === 'kestrel' || k === 'nightglass') { const f = box(.14, 1.8, 2, c, sd * .95, -1.2, -.3, v); f.rotation.x = .3; cyl(.22, 1.8, 0xd8d0c0, sd * .5, -1.2, .95, v); gl(box(.3, .1, .3, MB(k === 'kestrel' ? 0xd8602a : 0xff2a40), sd * .5, -2.1, .95, v)); }
-      else if (k === 'skyrend' || k === 'pyrecrest') { for (let j = 0; j < 3; j++) { const f = box(.12, 2.4 - j * .4, .9, j % 2 ? tr : c, sd * (.85 + j * .12), -1.3, -.6 - j * .3, v); f.rotation.x = .5; } }
+      else if (k === 'skyrend') { for (let j = 0; j < 3; j++) { const f = box(.12, 2.4 - j * .4, .9, j % 2 ? tr : c, sd * (.85 + j * .12), -1.3, -.6 - j * .3, v); f.rotation.x = .5; } }
       else if (k === 'brinehull') { cyl(.42, 2.6, 0x2a4a5a, sd * .5, -2, .7, v); gl(cyl(.3, .1, MB(0x60e0ff), sd * .5, -3.3, .7, v)); }
       else if (k === 'vaultline') { box(2.1, 1.5, 2.1, c, 0, -3, 0, v); box(2.15, .3, 2.15, 0xd8a838, 0, -2.5, 0, v); box(2.15, .3, 2.15, 0xd8a838, 0, -3.4, 0, v); }
       else if (k === 'rook') { box(.9, 1.4, 1.1, 0x4a4a52, sd * .95, -1.2, .2, v); for (const x of [-.2, .2]) cyl(.12, 1.6, 0x24222c, sd * .95 + x, -2.4, .4, v); }
@@ -5682,7 +5661,7 @@ function limbDeco(R, k, i, arm) {
       box(1.65, 2.3, 1.55, c, 0, -1.25, .15, v); box(1.7, .3, 1.6, tr, 0, -.3, .15, v);
       if (k === 'torrent' || k === 'quarry') { box(1.8, 2.5, .55, 0x2a2622, 0, -1.3, .95, v); for (const y of [-.4, -1.3, -2.2]) cyl(.32, 1.85, 0x4a4440, 0, y, .95, v).rotation.z = H; }
       else if (k === 'vaultline') { for (const y of [-.7, -1.9]) { cyl(.8, .4, 0x2a2622, sd * .95, y, 0, v).rotation.z = H; cyl(.35, .45, 0xd8a838, sd * .95, y, 0, v).rotation.z = H; } }
-      else if (k === 'stormtail' || k === 'brinehull') { const f = box(.14, 2.2, 1.6, k === 'stormtail' ? 0x60a0c0 : 0x3a4a56, 0, -1.2, -1, v); f.rotation.x = -.3; }
+      else if (k === 'brinehull') { const f = box(.14, 2.2, 1.6, 0x3a4a56, 0, -1.2, -1, v); f.rotation.x = -.3; }
       else if (FLY_K(k) || BEAST) { const f = box(.14, 1.8, 1.4, tr, sd * .9, -1.1, -.6, v); f.rotation.x = -.35; }
       else { wheel(v, sd * 1.05, -.7, -.2); wheel(v, sd * 1.05, -2, -.2); }
     });
@@ -6819,7 +6798,7 @@ function updateTrain(dt) {
   m.g.position.set(P.x, P.py, P.z); m.g.rotation.y = P.h; m.b.rotation.set(0, 0, 0);
   for (const w of m.wheels) w.w.rotation.x += P.rv * dt / .55;
 }
-// ---------- per-character extras: rotor saw, drill, burrow, firestorm, rebirth ----------
+// ---------- per-character extras: rotor saw, drill, burrow ----------
 // purple annihilation beam: one-shots everything it touches and passes through buildings and terrain
 const BEAM = { core: null, glow: null };
 function beamTick(dt) {
@@ -6877,13 +6856,6 @@ function charTick(dt) {
       chunks(P.x, 1, P.z, [0x8a6a4a, 0x6a5040, 0x9a7a5a], 18, 0, 0, 1.5); sfx('boom', P.x, P.z, true); toast('Erupt!');
     }
   }
-  if (P.bot.rebirth && Math.random() < .7) { const y = P.py + (P.form === 'robot' ? 7 * P.bot.sc : 2.2); emit(P.x + rand(-1.5, 1.5), y, P.z + rand(-1.5, 1.5), { vx: -P.vx * .2 + rand(-1, 1), vy: rand(1, 3), vz: -P.vz * .2 + rand(-1, 1), color: pick([0xff9a2a, 0xffd35a, 0xff4a1a]), life: .45, size: 1, grow: -1.2 }); }
-}
-function rebirth() {
-  P.reborn = true; P.hp = P.max * .5; P.invT = 2.5;
-  fireP(P.x, P.py + 3, P.z, 30, 2); shockwave(P.x, P.z, 28, 240 * P.dmgMul, true, true);
-  for (let a = 0; a < TAU; a += .2) emit(P.x, P.py + 3, P.z, { vx: Math.sin(a) * 20, vy: rand(2, 8), vz: Math.cos(a) * 20, color: pick([0xff9a2a, 0xffd35a]), life: .7, size: 1.4, grow: -1 });
-  sfx('roar', P.x, P.z); banner('Reborn from the ashes', 'Pyrecrest rises again');
 }
 function roamPanel() {
   const a = document.querySelector('[data-sp="auto"]'); if (a) { a.textContent = 'Auto-spawn: ' + (game.roamAuto ? 'on' : 'off'); a.classList.toggle('on', !!game.roamAuto); }
