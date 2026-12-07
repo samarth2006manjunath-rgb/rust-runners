@@ -564,7 +564,7 @@ const CARS = {
   torrent: { name: 'Torrent', desc: 'A battle tank. Slow and nearly unstoppable, with a cannon that levels blocks. Stands up with artillery on its shoulder.', hp: 640, spd: 24, acc: 15, turn: 1.5, grip: 10, mass: 3.4, armor: .62, color: 0x4d5a36, stats: [1, 2, 5, 5] },
   vesper: { name: 'Vesper', desc: 'A street racer that stands up as a blade-armed ninja. The fastest thing on the map, and the most fragile.', hp: 150, spd: 52, acc: 50, turn: 3.4, grip: 4.6, mass: .7, armor: 1.15, color: 0x2a2432, stats: [5, 5, 1, 1] },
   haulgrim: { name: 'Haulgrim', desc: 'A crane truck. The grapple hook drags enemies in or hauls you up buildings; the wrecking ball knocks them flat.', hp: 420, spd: 30, acc: 21, turn: 1.9, grip: 8, mass: 2.4, armor: .78, color: 0xd0a020, stats: [2, 2, 4, 4] },
-  nightglass: { name: 'Nightglass', desc: 'A stealth jet. Cloaks (G as a robot), snipes from range, drops EMP bombs that freeze enemies.', hp: 250, spd: 42, acc: 36, turn: 2.7, grip: 6, mass: .95, armor: .95, color: 0x1e2026, stats: [5, 4, 2, 1] },
+  nightglass: { name: 'Nightglass', desc: 'A grey fighter jet. Cloaks (G as a robot), snipes from range, drops EMP bombs that freeze enemies.', hp: 250, spd: 42, acc: 36, turn: 2.7, grip: 6, mass: .95, armor: .95, color: 0xa2a6ae, stats: [5, 4, 2, 1] },
   ripjaw: { name: 'Ripjaw', desc: 'Primal. A raptor: fast and all claws. Right-click to pounce.', hp: 280, spd: 44, acc: 40, turn: 3, grip: 7, mass: 1.2, armor: .95, color: 0x4a6a34, stats: [5, 4, 2, 3], beast: true },
   stormtail: { name: 'Stormtail', desc: 'Primal. A sea serpent. Swims fast through rivers and the ocean, and breathes lightning that jumps between targets.', hp: 430, spd: 32, acc: 24, turn: 2.2, grip: 8, mass: 2.4, armor: .8, color: 0x2a5a78, stats: [3, 3, 4, 4], beast: true },
   mender: { name: 'Mender', desc: 'An ambulance. Heals itself and its allies, drops auto-turrets, and keeps the fight going.', hp: 360, spd: 37, acc: 28, turn: 2.2, grip: 7.5, mass: 1.7, armor: .85, color: 0xe6e2da, stats: [3, 3, 3, 2] },
@@ -917,7 +917,7 @@ const RSTY = {
   torrent: { t: 'siege', h: 'slit', hand: 'big', ft: 'tread', sh: 'box', lw: 1.3, tr: 0x3a4228, fr: [0x24261e, 0x4a4e3a] },
   vesper: { t: 'slim', h: 'blade', hand: 'blade', ft: 'talon', sh: 'none', lw: .72, tr: 0x8a40d0, fr: [0x18161e, 0x3a3444] },
   haulgrim: { t: 'brute', h: 'cage', hand: 'hook', ft: 'boot', sh: 'round', lw: 1.2, tr: 0x1a1816, fr: [0x2a2622, 0x6a5a3a] },
-  nightglass: { t: 'facet', h: 'facet', hand: 'fist', ft: 'jet', sh: 'spike', lw: .88, tr: 0x30323a, fr: [0x101014, 0x26282e] },
+  nightglass: { t: 'seeker', h: 'spire', hand: 'needle', ft: 'heel', sh: 'none', lw: .74, tr: 0xc8202a, fr: [0x1a1b20, 0x3a3d45] },
   ripjaw: { t: 'beast', h: 'snout', hand: 'claw', ft: 'talon', sh: 'none', lw: .85, tr: 0x2a3a20 },
   stormtail: { t: 'sea', h: 'finhead', hand: 'claw', ft: 'flipper', sh: 'round', tr: 0x60a0c0, fr: [0x1a2a36, 0x3a5a6a] },
   mender: { t: 'round', h: 'medic', hand: 'fist', ft: 'boot', sh: 'round', tr: 0xc02020, fr: [0x6a6a70, 0xb8b8bc] },
@@ -986,6 +986,11 @@ function buildMech(o = {}) {
     box(1.4, 1.4, 1.1, FD, 0, .65, 0, v); const c = mesh(SPH, FM, 2, 1.6, 1.2, 0, 2.3, 0, v); c.rotation.y = .4;
     for (const sd of [-1, 1]) { const pl = box(1.8, .12, 1.6, TR, sd * 1.1, 2.9, .3, v); pl.rotation.z = -sd * .5; pl.rotation.x = .2; }
     box(.8, .5, .7, FD, 0, 3.45, 0, v); glow(box(.12, .9, .08, EYE, 0, 2.2, 1.2, v));
+  } else if (T === 'seeker') {
+    box(.85, 1.4, .8, FD, 0, .65, 0, v); for (let k = 0; k < 3; k++) box(.75 - k * .05, .12, .75, FM, 0, 1.05 + k * .32, .05, v);
+    const SVR = 0xb4b8c0;
+    for (const sd of [-1, 1]) { const c = box(1.8, 2.1, 1.5, SVR, sd * .78, 2.55, .05, v); c.rotation.z = sd * .38; const rs = box(.12, 1.5, .1, TR, sd * .5, 2.45, .82, v); rs.rotation.z = sd * .38; box(.5, .9, 1.1, FD, sd * 1.5, 3.1, -.1, v); }
+    box(.75, .5, .7, FD, 0, 3.45, 0, v); glow(box(.1, .7, .08, EYE, 0, 2.05, .82, v));
   } else if (T === 'round') {
     box(1.9, 1.3, 1.3, FD, 0, .6, 0, v); mesh(SPH, FM, 1.9, 1.5, 1.3, 0, 2.3, 0, v);
     box(1, .5, .7, FD, 0, 3.4, 0, v); box(2.4, .3, .2, TR, 0, 2.6, 1.15, v);
@@ -1019,6 +1024,11 @@ function buildMech(o = {}) {
     box(.22, 1.3, 1.7, color, 0, 1.75, -.05, v); box(.24, .16, 1.5, TR, 0, 2.38, -.05, v);
     for (const sd of [-1, 1]) { const ck = box(.18, 1.1, 1.1, color, sd * .78, 1, .1, v); ck.rotation.z = sd * .22; const fl = box(.12, .9, .7, TR, sd * .9, 1.65, -.2, v); fl.rotation.z = sd * .5; }
   }
+  else if (HD === 'spire') {
+    box(.88, 1, 1.05, color, 0, .9, 0, v); box(.68, .48, .14, FD, 0, .72, .54, v); mesh(CONE, color, .22, .5, .2, 0, .3, .45, v).rotation.x = Math.PI;
+    for (const sd of [-1, 1]) { const e = glow(box(.3, .09, .08, EYE, sd * .19, 1.02, .58, v)); e.rotation.z = sd * .35; const ck = box(.1, .85, .65, FM, sd * .5, 1.05, -.15, v); ck.rotation.z = sd * .3; }
+    const cr = box(.16, 1.2, 1.15, color, 0, 1.75, -.15, v); cr.rotation.x = -.25; box(.18, .95, .12, TR, 0, 1.6, .38, v).rotation.x = -.25;
+  }
   else if (HD === 'medic') { mesh(SPH, color, .8, .75, .8, 0, .95, 0, v); glow(box(1.1, .22, .1, MB(0x7aff9a), 0, .95, .74, v)); box(.12, .4, .05, 0xc02020, 0, 1.45, .58, v); box(.4, .12, .05, 0xc02020, 0, 1.45, .58, v); }
   else if (HD === 'porthole') { mesh(SPH, color, 1, 1, 1, 0, 1, 0, v); const pt = glow(cyl(.5, .2, EYE, 0, 1, .85, v)); pt.rotation.x = H; const rim = cyl(.62, .14, FM, 0, 1, .8, v); rim.rotation.x = H; for (const sd of [-1, 1]) cyl(.25, .4, FM, sd * .95, 1, 0, v).rotation.z = H; }
   else {
@@ -1045,6 +1055,7 @@ function buildMech(o = {}) {
     if (HN === 'big') { box(1.55, 1.2, 1.45, FD, 0, -2.8, 0, v); for (let k = 0; k < 4; k++) box(.3, .7, .3, FD, (k - 1.5) * .36, -3.6, .4, v); }
     else if (HN === 'claw') { box(1, .9, 1, FD, 0, -2.7, 0, v); for (let k = 0; k < 3; k++) { const c = mesh(CONE, 0xd8c8a0, .14, 1.1, .14, (k - 1) * .35, -3.6, .3, v); c.rotation.x = Math.PI + .3; } }
     else if (HN === 'hook' && i === 0) { box(1, .9, 1, FD, 0, -2.7, 0, v); box(.3, 1.3, .3, 0x3a3630, 0, -3.7, 0, v); box(.3, .3, 1, 0x3a3630, 0, -4.3, .35, v); box(.3, .7, .3, 0x3a3630, 0, -4, .85, v); }
+    else if (HN === 'needle') { box(.8, .7, .8, FD, 0, -2.65, 0, v); for (let k = 0; k < 4; k++) { const x = (k - 1.5) * .22, f = box(.11, 1.3, .11, FD, x, -3.55, .25, v); f.rotation.x = .3; mesh(CONE, FM, .07, .5, .07, x, -4.35, .5, v).rotation.x = Math.PI + .3; } const th = box(.12, .8, .12, FD, -sd * .4, -3.2, .3, v); th.rotation.z = -sd * .5; }
     else if (HN === 'blade') { box(.9, .8, 1, FD, 0, -2.65, 0, v); glow(box(.12, 3.8, .5, MB(eyeC), 0, -4.4, .2, v)); }
     else { box(1.1, 1, 1.15, FD, 0, -2.75, 0, v); for (let k = 0; k < 4; k++) box(.22, .55, .22, FD, (k - 1.5) * .27, -3.4, .35, v); }
     if (i) {
@@ -1059,12 +1070,14 @@ function buildMech(o = {}) {
     v = V(hip[i], 0, .4); box(1.25 * LW, 2.6, 1.35 * LW, FM, 0, -1.35, 0, v); cyl(.13, 2, PS, sd * .62 * LW, -1.3, .25, v); cyl(.6 * LW, 1, FD, 0, -2.75, 0, v).rotation.z = H;
     v = V(knee[i], 0, .4); box(1.3 * LW, 2.5, 1.35 * LW, FD, 0, -1.3, -.1, v);
     if (T === 'siege' || ST.ft === 'tread') box(1.5 * LW, 2.2, .4, TR, 0, -1.3, .7 * LW, v);
+    if (ST.ft === 'heel') { mesh(CONE, FM, .22, 1.3, .2, 0, .1, .75, v).rotation.x = H - .5; box(.1, 1.8, .1, TR, sd * .5, -1.4, .62, v); }
     v = V(ankle[i], 0, .35);
     const FT = ST.ft, legC = Array.isArray(legCs) ? legCs[i] : legCs;
     if (FT === 'boot') { box(1.8, .8, 2.9, FD, 0, .1, .4, v); box(1.6, .35, .8, legC, 0, .4, 1.6, v); }
     else if (FT === 'talon') { box(1, .5, 1.2, FD, 0, 0, 0, v); for (let k = -1; k <= 1; k++) { const t = box(.3, .3, 1.8, FD, k * .45, -.05, .9, v); t.rotation.y = -k * .3; mesh(CONE, 0xd8c8a0, .12, .5, .12, k * .75, -.05, 1.85, v).rotation.x = H; } box(.3, .3, 1, FD, 0, -.05, -.7, v); }
     else if (FT === 'tread') { box(1.7, .9, 3.2, 0x2a2622, 0, .2, .3, v); for (const z of [-.9, .3, 1.5]) cyl(.4, 1.75, 0x4a4440, 0, .2, z, v).rotation.z = H; }
     else if (FT === 'jet') { box(1.3, .6, 2.4, FD, 0, 0, .3, v); glow(cyl(.4, .1, MB(0xffa040), 0, -.32, -.3, v)); box(1.2, .25, .6, legC, 0, .25, 1.3, v); }
+    else if (FT === 'heel') { box(.9, .5, 1.5, FD, 0, 0, .35, v); mesh(CONE, FD, .26, 1.5, .2, 0, -.05, 1.8, v).rotation.x = H; mesh(CONE, FM, .18, 1.6, .18, 0, .35, -.9, v).rotation.x = -H - .35; box(.7, .2, .6, legC, 0, .3, .8, v); }
     else if (FT === 'flipper') { const f = box(1.7, .25, 3.4, legC, 0, -.1, .8, v); box(1.3, .5, 1.4, FD, 0, .1, 0, v); for (const sd2 of [-1, 1]) box(.1, .3, 3, TR, sd2 * .8, 0, .8, v); }
     else { box(1.45, .55, 2.6, FD, 0, -.02, .35, v); box(1.3, .3, .7, legC, 0, .16, 1.45, v); }
     if (o.legC) box(1.36, 1.2, .2, legC, 0, 1.2, .72, v);
@@ -1312,31 +1325,40 @@ function buildMech(o = {}) {
       cyl(.05, 1.6, 0x1a1816, 0, .55, 3.05, pg); box(.5, .55, .35, 0x2a2622, 0, -.35, 3.05, pg);
       tp = [2.95, 1.15, [1.4, 3.9, -1.3], 1.3, 1];
     } else if (K === 'stealth') {
-      hw = 1; by = 1.5; len = 7;
-      const EM = 0x0e0e12;
-      // body -> backpack spine
-      pg = PNL(0, 1.55, -.6, waist, [0, 2.2, -1.25], [H, 0, 0], .6, .18, .6, [0, 3.5, -2.5]);
-      box(2.2, .7, 4.6, color, 0, 0, 0, pg); box(1.4, .2, 4, EM, 0, .4, 0, pg);
-      for (const sd of [-1, 1]) glow(box(.7, .12, .1, MB(eyeC), sd * .6, 0, -2.32, pg));
-      // faceted nose + canopy -> chest
-      pg = PNL(0, 1.55, 2.6, waist, [0, 2.05, 1.15], [H, 0, 0], .75, .2, .65, [0, 2.5, 3]);
-      mesh(SPH, color, .95, .42, 2.4, 0, 0, .4, pg); box(.8, .4, 1.4, 0x3a1218, 0, .38, -.4, pg);
+      hw = .9; by = 1.45; len = 8.6;
+      const NR = 0x4e525a, RD = 0xc8202a, MS = 0xe2e2e6;
+      // fuselage -> backpack spine
+      pg = PNL(0, 1.5, -.6, waist, [0, 2.2, -1.25], [H, 0, 0], .55, .18, .6, [0, 3.5, -2.5]);
+      cyl(.66, 5.2, color, 0, 0, 0, pg).rotation.x = H; box(.8, .35, 4.6, color, 0, .55, -.1, pg); for (const z of [-1.5, 0, 1.5]) box(1.36, .04, .06, NR, 0, .2, z, pg);
+      // nose cone and bubble canopy -> chest
+      pg = PNL(0, 1.55, 3, waist, [0, 2.05, 1.15], [H, 0, 0], .75, .2, .65, [0, 2.5, 3]);
+      cyl(.62, 1.7, color, 0, 0, 0, pg).rotation.x = H; mesh(CONE, NR, .55, 1.9, .55, 0, 0, 1.8, pg).rotation.x = H;
+      mesh(SPH, GL, .42, .4, 1.15, 0, .55, -.15, pg); box(.08, .1, 1.6, NR, 0, .93, -.2, pg);
+      // belly intake -> hips
+      pg = PNL(0, .8, 1.3, waist, [0, 1.6, -1.1], [H, 0, 0], .7, .08, .5, [0, -1, -3]); box(1.1, .6, 1.9, color, 0, 0, 0, pg); box(.9, .45, .1, 0x0a0a0c, 0, 0, .96, pg);
+      // tail fin -> back fin
+      pg = PNL(0, 2.6, -3.3, waist, [0, 2.7, -1.7], [-.8, 0, 0], .7, .3, .8, [0, 5, -3]); const tf = box(.14, 2, 1.9, color, 0, 0, 0, pg); tf.rotation.x = -.45; box(.16, .3, .6, RD, 0, .8, -.6, pg).rotation.x = -.45;
       for (let i = 0; i < 2; i++) {
         const sd = i ? 1 : -1;
-        // swept delta wings -> wings on the back
-        pg = PNL(sd * 1, 1.45, -.4, waist, [sd * 1, 2.7, -1.4], [0, 0, sd * 1.05], .62, .3, .8, [sd * 3, 4, -2]);
-        const wg2 = new THREE.Group(); wg2.rotation.y = sd * .5; pg.add(wg2); box(5.6, .14, 2.8, color, sd * 2.7, 0, -.6, wg2); box(1.6, .15, 1.4, color, sd * 5, 0, -1.6, wg2); glow(box(5.2, .06, .08, MB(0xff2a40), sd * 2.6, .1, .8, wg2));
-        // canted fins -> shoulder fins
-        pg = PNL(sd * .9, 2.3, -2.4, pod[i], [sd * .6, 1.35, -.2], [0, 0, -sd * .35], 1, .32, .78, [sd * 3.5, 2.5, 0]);
-        const fn = box(.12, 1.5, 1.6, color, 0, 0, 0, pg); fn.rotation.z = sd * .45;
-        // intakes -> forearms
-        pg = PNL(sd * 1.05, 1.3, 1, armF[i], [sd * .1, -1.3, 0], [H, 0, 0], .95, .4, .85, [sd * 3, 3, -1]);
-        box(.6, .55, 2.2, EM, 0, 0, 0, pg); box(.5, .4, .1, 0x050505, 0, 0, 1.11, pg);
-        // engines -> shins
-        pg = PNL(sd * .55, 1.45, -2.6, knee[i], [0, -1.25, .1], [-H, 0, 0], 1.05, 0, .42, [sd * 1.5, -1, 2]);
-        const en = box(.8, .5, 2, EM, 0, 0, 0, pg); glow(box(.6, .2, .08, MB(0xff6040), 0, 0, -1.02, pg));
+        // cropped delta wings with tip missiles -> wings on the back
+        pg = PNL(sd * .7, 1.35, -.9, waist, [sd * .9, 2.9, -1.5], [-H + .35, 0, sd * .62, 'ZYX'], .78, .3, .8, [sd * 3, 4, -2]);
+        const wg = new THREE.Group(); pg.add(wg);
+        box(2.4, .12, 2.6, color, sd * 1.2, 0, -.3, wg); const le = box(3.3, .11, 1.2, color, sd * 2.2, 0, .2, wg); le.rotation.y = sd * .42; box(1.4, .1, 1.3, color, sd * 3.2, 0, -.9, wg);
+        cyl(.13, 2.6, MS, sd * 4, 0, -.5, wg).rotation.x = H; mesh(CONE, RD, .13, .45, .13, sd * 4, 0, 1.02, wg).rotation.x = H; box(.04, .4, .4, MS, sd * 4, 0, -1.6, wg);
+        // tail planes -> shoulder fins
+        pg = PNL(sd * .95, 1.4, -3.4, pod[i], [sd * .6, 1.35, -.2], [0, 0, -sd * .35], 1, .32, .78, [sd * 3.5, 2.5, 0]);
+        const tp2 = box(1.8, .1, 1.3, color, sd * .6, 0, 0, pg); tp2.rotation.y = -sd * .35;
+        // intake cheeks -> forearms (one carries the missile)
+        pg = PNL(sd * .72, 1.15, 1.5, armF[i], [sd * .1, -1.3, 0], [H, 0, 0], .95, .4, .85, [sd * 3, 3, -1]);
+        box(.45, .5, 2.4, color, 0, 0, 0, pg);
+        if (i) { cyl(.2, 2.8, MS, sd * .45, -.1, 0, pg).rotation.x = H; mesh(CONE, RD, .2, .6, .2, sd * .45, -.1, 1.7, pg).rotation.x = H; for (const r of [0, H]) { const fn = box(.04, .55, .4, MS, sd * .45, -.1, -1.2, pg); fn.rotation.z = r; } }
+        // belly strakes -> shins
+        pg = PNL(sd * .5, .9, -2.2, knee[i], [0, -1.25, .1], [-H, 0, 0], 1.05, 0, .42, [sd * 1.5, -1, 2]);
+        box(.5, .4, 2.3, color, 0, 0, 0, pg); box(.06, .42, 1.6, RD, sd * .25, 0, 0, pg);
       }
-      pg = PNL(0, 1.45, -3.1, hips, [0, -.2, -.7], [0, 0, 0], .9, .08, .5, [0, -1, -3]); box(1.6, .5, 1.2, color, 0, 0, 0, pg);
+      // engine nozzle -> hip spur
+      pg = PNL(0, 1.5, -3.5, hips, [0, -.2, -.7], [0, 0, 0], .9, .08, .5, [0, -1, -3]);
+      cyl(.56, 1.1, 0x2a2c32, 0, 0, 0, pg).rotation.x = H; glow(cyl(.42, .1, MB(0xffa040), 0, 0, -.58, pg)).rotation.x = H;
       tp = [.8, 1.6, [1.2, 3.6, -1.3], 1.1, .75];
     } else if (K === 'gyro') {
       hw = 1; by = 1.6; len = 6;
