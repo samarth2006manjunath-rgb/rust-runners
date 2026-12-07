@@ -3601,7 +3601,7 @@ function updatePlayer(dt) {
     return;
   }
   P.repairCd -= dt; if (P.invT > 0) P.invT -= dt;
-  if (P.canMech && P.special < 1 && !P.spA) P.special = Math.min(1, P.special + dt / SPECIAL_CD);
+  if (P.canMech) tickSpecialToggle(dt);
   if (P.odT > 0 && P.form !== 'robot') { P.odT -= dt; P.nitro = Math.max(P.nitro, .5); }
   P.fl = floorAt(P.x, P.z, P.r, P.py); const flc = FLC;
   if (P.py < P.fl && P.fl - P.py < 1.8 && P.form !== 'heli' && !P.hfDir) { P.py = P.fl; if (P.vy < 0) P.vy = 0; }
@@ -3981,16 +3981,41 @@ function shockwave(x, z, R, dmg, byPlayer, big) {
     for (const a of allies) if (a.alive && Math.hypot(a.x - x, a.z - z) - a.r < R) hurtAlly(a, dmg * .7);
   }
 }
-const SPECIAL_CD = 10; // seconds for a special attack to reload on its own
+// specials have no reload: G switches the current form's special on and off.
+// While on, lasting effects (beams, cloak, overdrive, blades, ram, burrow) are held and one-shot specials keep repeating.
 function fireBarrage() {
   if (!P || !P.alive || !ms || ms.ended || !P.canMech) return;
-  const B = P.bot;
-  if (P.spA) return;
+  if (P.spOn) { specialOff(); return; }
   if (P.tfDir || P.hfDir || P.concordT < 0) { toast('Finish transforming first'); return; }
-  if (P.special < 1) { toast(`${spName()} reloading: ${Math.max(1, Math.ceil((1 - P.special) * SPECIAL_CD - .05))} s`); sfx('click'); return; }
-  P.special = 0;
+  P.spOn = true; P.spGap = 0; toast(`${spName()}: on · G to stop`); sfx('alarm');
+  startSpecial(); hudForm();
+}
+function startSpecial() {
+  if (P.spA) return;
+  P.special = 1;
   P.spA = { t: 0, dur: P.form === 'robot' ? .65 : .8, form: P.form, fired: false, ring: 0 };
-  sfx('transform'); sfx('alarm');
+  sfx('transform');
+}
+function specialOff(quiet) {
+  if (!P || !P.spOn) return;
+  P.spOn = false;
+  if (P.beamT > .3) P.beamT = .3;
+  if (P.cloakT > 0) P.cloakT = .001;
+  if (P.burrowT > .05) P.burrowT = .05;
+  P.bladeT = 0; P.ramT = 0; P.odT = 0;
+  if (!quiet) { toast(`${spName()}: off`); sfx('click'); }
+  hudForm();
+}
+function tickSpecialToggle(dt) {
+  P.special = 1;
+  if (!P.spOn) return;
+  if (!P.alive || P.tfDir || P.hfDir || P.concordT < 0 || !ms || ms.ended) { specialOff(true); return; }
+  const hold = (k, v) => { if (P[k] > 0 && P[k] < v) P[k] = v; };
+  hold('beamT', .6); hold('bladeT', .5); hold('ramT', .4); hold('cloakT', 1); hold('odT', 1); hold('burrowT', .5);
+  if (P.spA) { P.spGap = 1.2; return; }
+  if (P.beamT > 0 || P.bladeT > 0 || P.ramT > 0 || P.cloakT > 0 || P.odT > 0 || P.burrowT > 0) return;
+  P.spGap = (P.spGap || 0) - dt;
+  if (P.spGap <= 0) startSpecial();
 }
 // the wind-up: vehicles half-unfold, beasts rear and roar, robots crouch and charge, fliers barrel-roll
 function tickSpecial(dt) {
@@ -7075,7 +7100,7 @@ function drawMini() {
 let hudT = 0;
 function hudForm() {
   const el = $('#form'), sw = $('#spwrap');
-  { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>`; }
+  { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>${P.spOn ? ' · ON' : ''}`; }
   if (!P || !P.canMech) { el.style.display = sw.style.display = 'none'; return; }
   el.style.display = sw.style.display = 'block';
   const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && !glbSolo(P.kind) ? ' · <b>C</b> Concord' : '');
