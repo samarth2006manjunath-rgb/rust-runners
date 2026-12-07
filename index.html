@@ -2606,6 +2606,7 @@ function spawnStruct(type, x, z) {
   foes.push(f); return f;
 }
 function spawnCrate(type, x, z, o = {}) {
+  if (type === 'ammo') return null; // ammo is infinite: no ammo boxes
   const g = new THREE.Group(); g.position.set(x, 0, z); dyn.add(g);
   const inner = new THREE.Group(); inner.position.y = .9; g.add(inner);
   if (type === 'ammo') { box(1.2, .8, .9, 0x5b6638, 0, 0, 0, inner); box(1.22, .15, .92, 0xf2b632, 0, .1, 0, inner); }
@@ -2984,7 +2985,6 @@ function playerFire(dt) {
   }
   if (P.cd > 0) return;
   P.cd = w.rate * (P.odT > 0 ? .5 : 1);
-  if (w.ammo) { if (P.rockets <= 0) { sfx('click'); toast('Out of ammo: grab ammo crates'); P.cd = .5; return; } P.rockets--; hudWeapons(); }
   const dmg = w.dmg * P.dmgMul * RM, spl = (w.splash || 0) * (robot ? 1.3 : 1), sc = robot ? 1.8 : 1;
   const fire = (o, type) => { const pr = shoot(Object.assign({ x: tmpV.x, y: tmpV.y, z: tmpV.z, owner: 'p', type, dmg, splash: spl, life: w.life, emp: !!w.emp }, o)); pr.mesh.scale.multiplyScalar(sc); return pr; };
   if (SPECIAL_W[w.k]) { SPECIAL_W[w.k](w, { dmg, yaw, pitch, robot, dir }); return; }
@@ -6453,7 +6453,7 @@ const bannerEl = $('#banner'), toastEl = $('#toast');
 function banner(t, s) { $('#bt').textContent = t; $('#bs').textContent = s || ''; bannerEl.classList.add('on'); clearTimeout(banner._t); banner._t = setTimeout(() => bannerEl.classList.remove('on'), 2600); }
 function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast._t); toast._t = setTimeout(() => toastEl.classList.remove('on'), 2200); }
 function hudWeapons() {
-  $('#weps').innerHTML = weps().map((w, i) => `<div class="w${P && P.weapon === i ? ' on' : ''}"><b>${i + 1}</b>${w.name}<span>${w.ammo ? (P ? P.rockets : 0) : '∞'}</span></div>`).join('');
+  $('#weps').innerHTML = weps().map((w, i) => `<div class="w${P && P.weapon === i ? ' on' : ''}"><b>${i + 1}</b>${w.name}<span>∞</span></div>`).join('');
   $('#xc').setAttribute('stroke', weps()[P ? P.weapon : 0].xc);
   aimRing.material.color.set(weps()[P ? P.weapon : 0].xc);
 }
