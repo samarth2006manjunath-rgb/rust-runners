@@ -243,6 +243,7 @@ body.cine #hud,body.cine #xhair{display:none!important}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 {
 'use strict';
@@ -334,7 +335,8 @@ function loadGLBs() {
 function attachGLB(R) {
   const C = GLBK[R.glbK], D = glbData[R.glbK];
   if (!C || !D || R.glb) return;
-  const sc = D.proto; if (sc.parent) sc.parent.remove(sc);
+  // every mech gets its own copy (cutscene actors, squads and the garage preview would otherwise take the player's)
+  const sc = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(D.proto) : D.proto; if (sc.parent) sc.parent.remove(sc);
   sc.scale.setScalar(C.sc);
   const bones = {}, rest = [];
   sc.traverse(n => { if (n.isBone) { bones[n.name] = n; rest.push([n, n.quaternion.clone(), n.position.clone()]); } });
@@ -3500,7 +3502,8 @@ function updateFx(dt) {
     const ty = best.kind === 'air' ? best.y : Math.min((best.hgt || 2.5) * .5, 3); T.head.rotation.y = Math.atan2(best.x - T.x, best.z - T.z);
     if (T.cd <= 0) { T.cd = .13; const dx = best.x - T.x, dy = ty - T.y, dz = best.z - T.z, n = Math.hypot(dx, dy, dz) || 1; shoot({ x: T.x + dx / n * 1.3, y: T.y, z: T.z + dz / n * 1.3, vx: dx / n * 150 + rand(-4, 4), vy: dy / n * 150, vz: dz / n * 150 + rand(-4, 4), owner: 'p', type: 'mg', dmg: 9, life: .6 }); if (Math.random() < .5) sfx('mg', T.x, T.z); }
   }
-  if (P && P.cloakT > 0) { P.cloakT -= dt; P.model.g.visible = P.cloakT <= 0 || Math.random() < .18; if (P.cloakT <= 0) toast('Cloak off'); }
+  if (P && P.cloakT > 0) { P.cloakT -= dt; cloakLook(P.model.g, P.cloakT > 0); if (P.cloakT <= 0) toast('Cloak off'); }
+  if (P && P.cloakT > 0 && P.model.g.userData.cloaked) { const o = .2 + .06 * Math.sin(ms.t * 9); for (const m of P.model.g.userData.cloakMs) m.opacity = o; }
 }
 function empBlast(x, z, R) {
   for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; emit(x, 1, z, { vx: Math.sin(a) * R * 2, vy: rand(0, 2), vz: Math.cos(a) * R * 2, color: 0x60c0ff, life: .5, size: 1, grow: 2, drag: 2 }); }
@@ -3849,6 +3852,19 @@ function toggleForm() {
   if (P.form === 'robot' && P.bot.rail && railGap() > 14) { toast(`Vaultline only drives on rails: get within 14 m of the track (${Math.round(railGap())} m away)`); sfx('click'); return; }
   if (P.form === 'robot' && P.rail) P.rail.snap = false;
   startTf(P.form === 'robot' ? 0 : 1, 0);
+}
+// cloaked: a faint glassy ghost of the model instead of hiding it (the cloak can stay on indefinitely)
+function cloakLook(g, on) {
+  if (!!g.userData.cloaked === on) return;
+  g.userData.cloaked = on; g.visible = true; const all = g.userData.cloakMs || (g.userData.cloakMs = []);
+  g.traverse(m => {
+    if (!m.isMesh || !m.material) return;
+    const u = m.userData;
+    if (on) {
+      if (!u.cloakM) { u.cloakM = [].concat(m.material).map(x => { const c = x.clone(); c.transparent = true; c.opacity = .2; c.depthWrite = false; if (c.emissive) c.emissive.setHex(0x203850); all.push(c); return c; }); }
+      u.baseM = m.material; m.material = Array.isArray(m.material) ? u.cloakM : u.cloakM[0];
+    } else if (u.baseM) { m.material = u.baseM; u.baseM = null; }
+  });
 }
 function toggleThird() {
   if (!P || !P.alive || !ms || ms.ended || game.state !== 'play' || !P.canMech) return;
