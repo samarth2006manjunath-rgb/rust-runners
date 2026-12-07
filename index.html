@@ -344,6 +344,9 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
+  volcanicus: { file: 'volcanicus.glb', sc: 4.8, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow|Weapon/, clip: 'transform_r',
+    feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
 };
 const glbData = {};
 const glbSolo = k => !!(GLBK[k] && GLBK[k].solo);
@@ -451,6 +454,7 @@ const GLB_ROBOT = {
   cinderhorn: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_016', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_017', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_018', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_051', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_052', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_053', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_055', 'Bip001_L_Hand_037'] },
   mirehulk: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_041', neck: 'Bip001_Neck_042', head: 'Bip001_Head_043', th: ['Bip001_R_Thigh_023', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_024', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_025', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_071', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_072', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_073', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_074', 'Bip001_L_Hand_00'] },
   skyrend: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_030', neck: 'Bip001_Neck_040', head: 'Bip001_Head_041', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_063', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_064', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_065', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_066', 'Bip001_L_Hand_048'] },
+  volcanicus: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_011', neck: 'Bip001_Neck_012', head: 'Bip001_Head_013', th: ['Bip001_R_Thigh_07', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_08', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_09', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_019', 'Bip001_L_Clavicle_014'], ua: ['Bip001_R_UpperArm_020', 'Bip001_L_UpperArm_015'], fa: ['Bip001_R_Forearm_021', 'Bip001_L_Forearm_016'], wr: ['Bip001_R_Hand_022', 'Bip001_L_Hand_017'] },
 };
 function gaitGLB(R, tf) {
   const s = R.glbS || {}, t = s.t || 0;
@@ -480,7 +484,7 @@ function gaitGLB(R, tf) {
       glbRot(R, M.head, GX, -(s.pitch || 0) * .25 * W.aim * kr);
     } else glbRobotGait(R, s, kr, GLB_ROBOT[R.glbK]);
   }
-  if (kb > 0) (R.glbC.ptero ? glbPteroGait : R.glbC.jet ? glbJetPose : R.glbC.quad ? glbQuadGait : R.glbK === 'bastion' ? glbStegoGait : glbRexGait)(R, s, kb, dt, turn);
+  if (kb > 0) { const gf = R.glbC.ptero ? glbPteroGait : R.glbC.jet ? glbJetPose : R.glbC.quad ? glbQuadGait : R.glbK === 'bastion' ? glbStegoGait : R.glbC.rex ? glbRexGait : null; if (gf) gf(R, s, kb, dt, turn); }
 }
 function glbRobotGait(R, s, kr, M) {
   const A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
@@ -983,6 +987,7 @@ const CARS = {
   thresh: { name: 'Thresh', desc: 'Primal. A black-and-gold tyrant beast. Right-click to bite. Unfolds into a gold-chested robot knight with the beast head on its back.', hp: 470, spd: 30, acc: 22, turn: 2.1, grip: 9, mass: 2.6, armor: .75, color: 0xb8bcc4, stats: [2, 3, 4, 5], beast: true },
   bastion: { name: 'Bastion', desc: 'Primal. A plated, spike-tailed siege beast. Right-click to gore. Stands up as a robot wearing its back plates like wings.', hp: 600, spd: 26, acc: 19, turn: 1.8, grip: 10, mass: 3.2, armor: .65, color: 0x6a6a52, stats: [1, 2, 5, 5], beast: true },
   skyrend: { name: 'Skyrend', desc: 'Primal. A winged hunter that rules the air. Flies in beast form, lands as a robot with its wings on its back.', hp: 300, spd: 34, acc: 30, turn: 2.6, grip: 6, mass: 1, armor: .9, color: 0x7a5a6a, stats: [4, 5, 2, 2], beast: true },
+  volcanicus: { name: 'Volcanicus', desc: 'The Dinobot combiner. All four Dinobots merge into one colossus.', hp: 1200, spd: 30, acc: 22, turn: 1.5, grip: 10, mass: 5, armor: .4, color: 0x2a2420, stats: [5, 5, 5, 5], beast: true },
   kestrel: { name: 'Kestrel', desc: 'A fighter jet with a pilot who never lands. Flies as a jet, drops out of the sky as a robot with the cockpit on its chest.', hp: 270, spd: 40, acc: 34, turn: 2.6, grip: 6, mass: 1, armor: .95, color: 0x6a7484, stats: [5, 4, 2, 1] },
   torrent: { name: 'Torrent', desc: 'A battle tank. Slow and nearly unstoppable, with a cannon that levels blocks. Stands up with artillery on its shoulder.', hp: 640, spd: 24, acc: 15, turn: 1.5, grip: 10, mass: 3.4, armor: .62, color: 0x4d5a36, stats: [1, 2, 5, 5] },
   vesper: { name: 'Vesper', desc: 'A street racer that stands up as a blade-armed ninja. The fastest thing on the map, and the most fragile.', hp: 150, spd: 52, acc: 50, turn: 3.4, grip: 4.6, mass: .7, armor: 1.15, color: 0x2a2432, stats: [5, 5, 1, 1] },
@@ -1012,6 +1017,7 @@ const BOT = {
   kestrel: { name: 'Kestrel', as: 'Kestrel', role: 'jet fighter', sp: 'Missile barrage', spK: 'barrage', flier: true, flySpd: [56, 88], eye: 0x8ae0ff, sc: .95, wd: .9, r: 2.4, cam: .96, carR: 2.8, carCam: 22, walk: 11, sprint: 19, dash: 42, jump: 18, jet: 50, punch: 120, reach: 10, pT: .4, armor: .64, mass: 5, crush: 2, step: .85, shDrain: .13 },
   vexis: { name: 'Vexis', as: 'Vexis', role: 'warlord', sp: '', spK: 'quake', eye: 0xff3020, sc: 1.9, wd: 1.3, r: 4.6, cam: 1.6, carR: 4, carCam: 22, walk: 7, sprint: 11, dash: 24, jump: 10, jet: 30, punch: 400, reach: 18, pT: .7, armor: .3, mass: 40, crush: 4, step: 2, shDrain: .07 },
   concord: { name: 'Concord', as: 'Concord', role: 'combiner', sp: 'Concord quake', spK: 'quake', eye: 0xfff0c0, sc: 2.3, wd: 1.3, r: 5.5, cam: 2.1, carR: 5, carCam: 24, walk: 8.5, sprint: 13, dash: 30, jump: 12, jet: 36, punch: 700, reach: 24, pT: .75, armor: .22, mass: 40, crush: 5, step: 2.4, shDrain: .05 },
+  volcanicus: { name: 'Volcanicus', as: 'Volcanicus', role: 'Dinobot combiner', sp: 'Extinction stomp', spK: 'quake', eye: 0xffa020, sc: 2.8, wd: 1.5, r: 6, cam: 2.4, carR: 6, carCam: 28, walk: 9, sprint: 14, dash: 32, jump: 13, jet: 38, punch: 900, reach: 28, pT: .8, armor: .18, mass: 55, crush: 6, step: 2.8, shDrain: .04 },
 };
 Object.assign(BOT, {
   torrent: { ...BOT.rig, base: 'tank', name: 'Torrent', as: 'Torrent', role: 'siege tank', sp: 'Artillery barrage', spK: 'mortar', eye: 0xffd040, sc: 1.32, wd: 1.45, punch: 280, armor: .34, walk: 7, sprint: 11 },
@@ -1109,6 +1115,7 @@ const LOADOUT = {
   rook: ['minigun', 'seeker', 'grenade', 'rocket'],
   kestrel: ['vulcan', 'seeker', 'bombs', 'rocket'],
   skyrend: ['plasma', 'breath', 'bombs', 'seeker'],
+  volcanicus: ['breath', 'mortar', 'plasma', 'lance'],
   thresh: ['breath', 'magma', 'spikes', 'autocannon'],
   bastion: ['breath', 'lance', 'mortar', 'hmg'],
   torrent: ['tankgun', 'hmg', 'artillery', 'mines'],
@@ -1333,6 +1340,7 @@ const RSTY = {
   thresh: { t: 'knight', h: 'knight', hand: 'big', ft: 'boot', sh: 'round', lw: 1.2, tr: 0xc42a22, fr: [0x3a3c42, 0x55585f] },
   bastion: { t: 'barrel', h: 'horn', hand: 'big', ft: 'boot', sh: 'round', lw: 1.2, tr: 0x4a4a3a },
   skyrend: { t: 'v', h: 'beak', hand: 'claw', ft: 'talon', sh: 'none', lw: .85, tr: 0x4a3a4a },
+  volcanicus: { t: 'beast', h: 'helm', hand: 'claw', ft: 'talon', sh: 'spike', lw: 1, tr: 0xffa020 },
   kestrel: { t: 'v', h: 'fin', hand: 'fist', ft: 'jet', sh: 'none', lw: .9, tr: 0xd8602a, fr: [0x2a2e36, 0x5a6270] },
   torrent: { t: 'siege', h: 'slit', hand: 'big', ft: 'tread', sh: 'box', lw: 1.3, tr: 0x3a4228, fr: [0x24261e, 0x4a4e3a] },
   vesper: { t: 'slim', h: 'blade', hand: 'blade', ft: 'talon', sh: 'none', lw: .72, tr: 0x8a40d0, fr: [0x18161e, 0x3a3444] },
@@ -3284,7 +3292,7 @@ function killFoe(f) {
   if (f.flashT > 0) setFlash(f.model, false);
   if (f.bar) f.bar.g.visible = false;
   if (ms && !ms.ended) { ms.kills++; ms.score += f.pts; if (ms.def.onKill) ms.def.onKill(ms, f); }
-  if (P && P.alive && P.canMech && !P.concordT && !glbSolo(P.kind)) P.concord = Math.min(1, (P.concord || 0) + (f.pts || 0) / 2500);
+  if (P && P.alive && P.canMech && !P.concordT && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind))) P.concord = Math.min(1, (P.concord || 0) + (f.pts || 0) / 2500);
   if (f.parent) f.parent.kids--;
   if (f.kind === 'foot') {
     dyn.remove(f.model.g);
@@ -3938,7 +3946,7 @@ function toggleForm() {
   if (!P || !P.alive || !ms || ms.ended) return;
   if (!P.canMech || P.hfDir) return;
   if (P.form === 'heli' && !P.bot.flier) { P.heliToCar = false; toggleHeli(); return; }
-  if (P.concordT) { toast('Concord holds its form until it breaks apart'); return; }
+  if (P.concordT) { toast((P.ca && P.ca.isDino ? 'Volcanicus' : 'Concord') + ' holds its form until it breaks apart'); return; }
   if (P.tfDir) { const f = P.tfFrom; P.tfFrom = [P.tfT, P.afT]; P.tfT = f[0]; P.afT = f[1]; P.tfDir = -P.tfDir; P.tfProg = 1 - P.tfProg; sfx('transform'); hudForm(); return; }
   if (P.form === 'robot' && P.bot.rail && railGap() > 14) { toast(`Vaultline only drives on rails: get within 14 m of the track (${Math.round(railGap())} m away)`); sfx('click'); return; }
   if (P.form === 'robot' && P.rail) P.rail.snap = false;
@@ -3961,7 +3969,7 @@ function toggleThird() {
   if (!P || !P.alive || !ms || ms.ended || game.state !== 'play' || !P.canMech) return;
   if (P.bot.heli) { if (P.form === 'heli' && !P.hfDir) P.heliToCar = true; return toggleHeli(); }
   if (P.tfDir || P.hfDir) return;
-  if (P.concordT) { toast('Concord holds its form until it breaks apart'); return; }
+  if (P.concordT) { toast((P.ca && P.ca.isDino ? 'Volcanicus' : 'Concord') + ' holds its form until it breaks apart'); return; }
   if (P.alt && P.bot.rail && railGap() > 14) { toast(`Vaultline only drives on rails: get within 14 m of the track (${Math.round(railGap())} m away)`); sfx('click'); return; }
   if (P.rail) P.rail.snap = false;
   if (P.alt) startTf(0, 0); else startTf(0, 1);
@@ -5564,18 +5572,27 @@ function updateHeli(dt) {
 const CONCORD_T = 60, CA = 5.4, _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cv2 = new THREE.Vector3();
 function startConcord(limbs) {
   if (!P || !P.alive || !ms || ms.ended || game.state !== 'play') return;
-  if (glbSolo(P.kind)) { toast(P.spec.name + ' cannot combine'); return; }
+  const DINO_KINDS = ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'];
+  const isDino = DINO_KINDS.includes(P.kind);
+  if (glbSolo(P.kind) && !isDino) { toast(P.spec.name + ' cannot combine'); return; }
   if (!ms.concordOK) { toast('Concord is not possible here yet'); return; }
   if (P.concordT) return;
   if (P.concord < 1) { toast(`Concord charging: ${Math.round(P.concord * 100)}%`); sfx('click'); return; }
   if (P.tfDir || P.hfDir || P.form === 'heli' || P.py > 1) { toast(P.bot.flier ? 'Land first (T), then combine' : 'Stand on solid ground to combine'); return; }
+  if (isDino && !limbs) {
+    const others = ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].filter(k => k !== P.kind);
+    limbs = { arms: [others[0], others[1]], legs: [others[2], P.kind === 'thresh' ? others[0] : others[2]] };
+    // Dinobots always use: arms = first two others, legs = last other + repeat
+    limbs = { arms: others.slice(0, 2), legs: [others[2], others[0]] };
+  }
   if (!limbs) { openConcordPick(); return; }
   P.concord = 0; P.concordT = -CA; P.shield = false; P.punchT = 0; P.vx = P.vz = 0;
-  P.ca = { t: 0, tf0: P.form === 'robot' ? 1 : 0, locked: 0 };
+  P.ca = { t: 0, tf0: P.form === 'robot' ? 1 : 0, locked: 0, isDino };
   P.solo = { model: P.model, bot: P.bot, botSpec: P.botSpec };
   // Concord is built now, hidden, so the limbs know where to go
   const LC = k => CARS[k].color, tk = P.kind;
-  const cm = buildMech({ kind: 'concord', color: CARS[tk] ? CARS[tk].color : 0x5b6638, armC: limbs.arms.map(LC), legC: limbs.legs.map(LC), eye: (BOT[tk] && BOT[tk].eye) || 0xfff0c0, stripe: 0xe0a030 });
+  const combinerKind = isDino ? 'volcanicus' : 'concord';
+  const cm = buildMech({ kind: combinerKind, color: CARS[tk] ? CARS[tk].color : 0x5b6638, armC: limbs.arms.map(LC), legC: limbs.legs.map(LC), eye: (BOT[tk] && BOT[tk].eye) || 0xfff0c0, stripe: 0xe0a030 });
   for (let i = 0; i < 2; i++) { limbDeco(cm.mech, limbs.arms[i], i, true); limbDeco(cm.mech, limbs.legs[i], i, false); }
   { const R2 = cm.mech, tc = CARS[tk] ? CARS[tk].color : 0x5b6638, ttr = (RSTY[tk] && RSTY[tk].tr) ?? 0xe0a030, te = (BOT[tk] && BOT[tk].eye) || 0xfff0c0, v = new THREE.Group(); R2.waist.add(v); R2.vis.push({ v, w0: .55, w1: 1, f: 1 });
     box(3.8, 2.3, .35, tc, 0, 2.35, 2.05, v); box(3.9, .3, .4, ttr, 0, 3.4, 2.05, v); for (const sd of [-1, 1]) { const w = box(1.5, .3, .4, ttr, sd * 1.1, 1.45, 2.05, v); w.rotation.z = sd * .35; }
@@ -5600,7 +5617,7 @@ function startConcord(limbs) {
     model.g.position.set(x, 0, z); model.g.rotation.y = Math.atan2(P.x - x, P.z - z); dyn.add(model.g);
     return { model, x0: x, z0: z, rx, rz, h: model.g.rotation.y, slot: slots[i], d: i * .12, ph: rand(0, 3), done: false };
   });
-  banner(concordName(), 'The squad combines'); sfx('transform'); sfx('alarm'); hudForm();
+  banner(isDino ? 'Volcanicus' : concordName(), isDino ? 'Dinobots, merge!' : 'The squad combines'); sfx('transform'); sfx('alarm'); hudForm();
 }
 // ---------- Concord builder: pick which four squad members become the limbs ----------
 const CC_DEFAULT = { arms: ['muscle', 'buggy'], legs: ['rig', 'pickup'] };
@@ -5609,7 +5626,8 @@ const ccAvail = () => Object.keys(CARS).filter(k => !(k === 'rook' && typeof roo
 const ccHex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const FLY_K = k => !!(BOT[k] && (BOT[k].flier || BOT[k].heli));
 function concordStats(L, torsoBot) {
-  const B0 = BOT.concord, limbs = [...L.arms, ...L.legs];
+  const isDinoC = [...L.arms, ...L.legs].every(k => ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(k));
+  const B0 = isDinoC ? BOT.volcanicus : BOT.concord, limbs = [...L.arms, ...L.legs];
   // arms bring their guns: each arm's main weapon, then each arm's second weapon
   const weps = [];
   for (const j of [0, 1, 2, 3]) for (const a of L.arms) { const w = (LOADOUT[a] || LOADOUT.muscle)[j]; if (w && !weps.includes(w) && weps.length < 4) weps.push(w); }
@@ -5618,7 +5636,8 @@ function concordStats(L, torsoBot) {
   // tougher parts, tougher giant (lower armour number = takes less damage)
   const ar = limbs.reduce((a, k) => a + CARS[k].armor, 0) / 4, am = clamp(ar / .85, .7, 1.3);
   const tb = torsoBot || {}, beam = !!tb.beam;
-  const bot = { ...B0, name: concordName(), as: concordName(), walk: B0.walk * mv, sprint: B0.sprint * mv, dash: B0.dash * mv, jump: B0.jump * (1 + fl * .18), jet: B0.jet * (1 + fl * .25), armor: B0.armor * am,
+  const cNm = isDinoC ? 'Volcanicus' : concordName();
+  const bot = { ...B0, name: cNm, as: cNm, walk: B0.walk * mv, sprint: B0.sprint * mv, dash: B0.dash * mv, jump: B0.jump * (1 + fl * .18), jet: B0.jet * (1 + fl * .25), armor: B0.armor * am,
     sp: beam ? 'Annihilation beam' : tb.sp || B0.sp, spK: beam ? 'beam' : tb.spK || B0.spK, flier: false, heli: false, beam: false };
   return { weps, bot, spd: mv, armor: 2 - am, fl };
 }
@@ -5750,7 +5769,7 @@ function placePiece(g, x, z, h, slot, u, arc) {
 }
 function tickConcord(dt) {
   if (!P) return;
-  if (P.alive && P.canMech && !glbSolo(P.kind) && !P.concordT && ms && ms.concordOK && !ms.ended && game.mode !== 'story' && P.concord < 1) {
+  if (P.alive && P.canMech && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) && !P.concordT && ms && ms.concordOK && !ms.ended && game.mode !== 'story' && P.concord < 1) {
     P.concord = Math.min(1, P.concord + dt / 40);
     if (P.concord >= 1) { toast('Concord ready: press C'); hudForm(); }
   }
@@ -5814,7 +5833,7 @@ function endConcord(quiet) {
   dyn.remove(P.model.g); P.model.g.visible = true; P.model.g.scale.setScalar(1); P.model.g.rotation.set(0, P.h, 0); P.model.g.position.set(P.x, 0, P.z); dyn.add(P.model.g);
   P.concordT = 0; P.tf = 1; P.py = 0; P.vy = 0; setForm('robot'); P.model.mech.lastTf = -1; poseMech(P.model.mech, { t: 0 }); blendMech(P.model.mech, 1);
   for (let i = 0; i < 12; i++) smokeP(P.x + rand(-6, 6), rand(2, 16), P.z + rand(-6, 6), 1, false, 1.6);
-  hudWeapons(); sfx('transform'); if (!quiet) banner(concordName() + ' breaks apart', 'It recharges on its own in 40 seconds');
+  hudWeapons(); sfx('transform'); if (!quiet) banner((P.ca && P.ca.isDino ? 'Volcanicus' : concordName()) + ' breaks apart', 'It recharges on its own in 40 seconds');
   const spl = document.querySelector('#spwrap span'); if (spl) spl.innerHTML = `${P.bot.sp} <b>G</b>`;
   hudForm();
 }
@@ -7254,9 +7273,9 @@ function hudForm() {
   { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>`; }
   if (!P || !P.canMech) { el.style.display = sw.style.display = 'none'; return; }
   el.style.display = sw.style.display = 'block';
-  const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && !glbSolo(P.kind) ? ' · <b>C</b> Concord' : '');
+  const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) ? ' · <b>C</b> ' + (['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind) ? 'Volcanicus' : 'Concord') : '');
   const fl = P.bot.flier ? (mouseLook() && locked() ? `<b>Mouse</b> steer · <b>W</b>/<b>S</b> throttle · <b>A</b>/<b>D</b> roll · <b>Shift</b> boost · <b>T</b> drop as a robot · <b>G</b> ${P.bot.sp.toLowerCase()}` : `<b>T</b> drop as a robot · <b>Space</b> climb · <b>Q</b> dive · <b>Shift</b> boost · <b>G</b> ${P.bot.sp.toLowerCase()}`) + ex : '';
-  el.innerHTML = P.tfDir || P.hfDir ? 'Transforming…' : P.form === 'heli' && fl ? fl : P.form === 'heli' ? '<b>T</b> land as Rook · <b>F</b> land as a truck · <b>Space</b> climb · <b>Q</b> descend · <b>Shift</b> boost · <b>G</b> rockets' : P.concordT > 0 ? 'Concord · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield · <b>G</b> quake' : P.form === 'robot' ? (P.bot.flier ? '<b>T</b> take off' : P.bot.beast ? '<b>T</b> beast form' : '<b>T</b> drive') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield' + ex : (P.alt ? '<b>Siege mode</b> · ' : '') + `<b>T</b> stand up as ${P.bot.as}` + (P.bot.beast ? ' · <b>RMB</b> ' + (P.kind === 'bastion' ? 'gore' : 'bite') : '') + ex;
+  el.innerHTML = P.tfDir || P.hfDir ? 'Transforming…' : P.form === 'heli' && fl ? fl : P.form === 'heli' ? '<b>T</b> land as Rook · <b>F</b> land as a truck · <b>Space</b> climb · <b>Q</b> descend · <b>Shift</b> boost · <b>G</b> rockets' : P.concordT > 0 ? ((P.ca && P.ca.isDino) ? 'Volcanicus' : 'Concord') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield · <b>G</b> quake' : P.form === 'robot' ? (P.bot.flier ? '<b>T</b> take off' : P.bot.beast ? '<b>T</b> beast form' : '<b>T</b> drive') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield' + ex : (P.alt ? '<b>Siege mode</b> · ' : '') + `<b>T</b> stand up as ${P.bot.as}` + (P.bot.beast ? ' · <b>RMB</b> ' + (P.kind === 'bastion' ? 'gore' : 'bite') : '') + ex;
 }
 function updateHud(dt) {
   const hf = clamp(P.hp / P.max, 0, 1);
@@ -7275,7 +7294,7 @@ function updateHud(dt) {
     if (boss) $('#bossname').textContent = boss.s.name || 'The Behemoth';
     if (P.canMech) { $('#spfill').style.width = (P.special * 100) + '%'; $('#spwrap').classList.toggle('ready', P.special >= 1); }
     if (boss) $('#bossfill').style.width = (boss.hp / boss.max * 100) + '%';
-    const cw = $('#cowrap'); cw.style.display = P.canMech && ms.concordOK && !glbSolo(P.kind) ? 'block' : 'none';
+    const cw = $('#cowrap'); cw.style.display = P.canMech && ms.concordOK && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) ? 'block' : 'none';
     $('#cofill').style.width = ((P.concordT > 0 ? P.concordT / CONCORD_T : P.concordT < 0 ? 1 : P.concord || 0) * 100) + '%'; cw.classList.toggle('ready', P.concord >= 1 && !P.concordT);
   }
   drawMini();
