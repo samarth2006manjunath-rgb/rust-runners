@@ -339,6 +339,11 @@ const GLBK = {
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
   nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, metal: .15, lift: 1.45, glow: .28, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' } },
+  skyrend: { file: 'swoop.glb', solo: true, ptero: true, sc: 6.5, metal: .15, lift: 1.5, glow: .15, hideRe: /Symbol/, clip: 'transform_r',
+    feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_07'], b: null }, mouth: 'beak_085', mo: 1.2, gunR: 'dummy_attack_long_01_069',
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
+    wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
+    birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
 };
 const glbData = {};
 const glbSolo = k => !!(GLBK[k] && GLBK[k].solo);
@@ -445,6 +450,7 @@ const GLB_ROBOT = {
   bastion: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_032', neck: 'Bip001_Neck_033', head: 'Bip001_Head_034', th: ['Bip001_R_Thigh_018', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_019', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_020', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_053', 'Bip001_L_Clavicle_036'], ua: ['Bip001_R_UpperArm_054', 'Bip001_L_UpperArm_037'], fa: ['Bip001_R_Forearm_055', 'Bip001_L_Forearm_038'], wr: ['Bip001_R_Hand_056', 'Bip001_L_Hand_039'] },
   cinderhorn: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_016', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_017', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_018', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_051', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_052', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_053', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_055', 'Bip001_L_Hand_037'] },
   mirehulk: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_041', neck: 'Bip001_Neck_042', head: 'Bip001_Head_043', th: ['Bip001_R_Thigh_023', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_024', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_025', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_071', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_072', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_073', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_074', 'Bip001_L_Hand_00'] },
+  skyrend: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_030', neck: 'Bip001_Neck_040', head: 'Bip001_Head_041', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_063', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_064', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_065', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_066', 'Bip001_L_Hand_048'] },
 };
 function gaitGLB(R, tf) {
   const s = R.glbS || {}, t = s.t || 0;
@@ -474,7 +480,7 @@ function gaitGLB(R, tf) {
       glbRot(R, M.head, GX, -(s.pitch || 0) * .25 * W.aim * kr);
     } else glbRobotGait(R, s, kr, GLB_ROBOT[R.glbK]);
   }
-  if (kb > 0) (R.glbC.jet ? glbJetPose : R.glbC.quad ? glbQuadGait : R.glbK === 'bastion' ? glbStegoGait : glbRexGait)(R, s, kb, dt, turn);
+  if (kb > 0) (R.glbC.ptero ? glbPteroGait : R.glbC.jet ? glbJetPose : R.glbC.quad ? glbQuadGait : R.glbK === 'bastion' ? glbStegoGait : glbRexGait)(R, s, kb, dt, turn);
 }
 function glbRobotGait(R, s, kr, M) {
   const A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
@@ -632,6 +638,26 @@ function glbStegoGait(R, s, kb, dt, turn) {
   glbPiv(R, head, 'Point_Dino_neck_087', GX, (-Math.sin(ph * 2) * A * .08 - breathe + bite * .35 + apit * bm + sv * .15) * kb);
   const jaw = bite * .6 + .03 + Math.sin(t * 1.3) * .03 + bm * (.8 + Math.sin(t * 30) * .05) + fi * .5 + sv * .1;
   glbRot(R, 'Point_Dino_chin_086', GX, Math.min(1, jaw) * kb);
+}
+// pteranodon flying beast: flap wings, bank, pitch beak
+function glbPteroGait(R, s, kb, dt) {
+  const t = s.t || 0, pit = clamp(s.pitchK || 0, -.6, .6), bank = clamp(s.bank || 0, -1, 1);
+  const W = R.glbC.wing;
+  // wing flap: gentle sine when cruising, faster when climbing
+  const flap = Math.sin(t * 3.2) * .18 + pit * .15;
+  glbRot(R, W.L[0], GX, flap * kb);
+  glbRot(R, W.L[1], GX, flap * .6 * kb);
+  glbRot(R, W.R[0], GX, -flap * kb);
+  glbRot(R, W.R[1], GX, -flap * .6 * kb);
+  // bank tilts wings asymmetrically
+  glbRot(R, W.L[0], GZ, bank * .12 * kb);
+  glbRot(R, W.R[0], GZ, -bank * .12 * kb);
+  // bird head pitch follows aim
+  if (R.glbC.birdHead) glbRot(R, R.glbC.birdHead, GX, pit * .3 * kb);
+  // beak opens slightly when diving
+  if (R.glbC.beak) for (const b of R.glbC.beak) glbRot(R, b, GX, Math.max(0, -pit) * .2 * kb);
+  // body roll with bank
+  glbRot(R, R.glbC.birdNeck || 'Bip001_Spine1_030', GZ, Math.sin(t * 9) * .003 * kb);
 }
 // the jet: control surfaces answer pitch and bank, the wings flex a little, the whole frame hums
 function glbJetPose(R, s, kb, dt) {
