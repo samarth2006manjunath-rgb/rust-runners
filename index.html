@@ -313,7 +313,7 @@ const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: tru
 // clip: scrubbed by tf (t=0 beast, t=1 robot); feet: bones kept planted per form; mouth: where the beast's beam leaves
 const GLBK = {
   thresh: { file: 'thresh.glb', sc: 6.6, clip: 'transform_to_alt', feet: { r: ['bn_r_toe01_070', 'bn_l_toe01_065'], b: ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'] }, mouth: 'bn_jaw01_09', mo: 1.4 },
-  bastion: { file: 'bastion.glb', sc: 7.4, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
+  bastion: { file: 'bastion.glb', sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
 };
 const glbData = {};
 const glbSolo = k => !!GLBK[k];
@@ -321,7 +321,8 @@ function loadGLBs() {
   if (typeof THREE.GLTFLoader === 'undefined') return;
   for (const k in GLBK) new THREE.GLTFLoader().load(GLBK[k].file, gltf => {
     const sc = gltf.scene;
-    sc.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; } });
+    // fully metallic materials go near-black without an environment map: cap metalness and lift dark textures where the config asks
+    sc.traverse(n => { if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
     glbData[k] = { proto: sc, clips };
   }, undefined, () => {});
@@ -347,10 +348,17 @@ function poseGLB(R, s, beast) {
 }
 // procedural gait on top of the scrubbed transform pose; axes are in the GLB scene's own space (+Z forward)
 const _gq = new THREE.Quaternion(), _gpq = new THREE.Quaternion(), _gsq = new THREE.Quaternion(), _gax = new THREE.Vector3(), _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _gF = new THREE.Vector3(0, 0, 1), GX = new THREE.Vector3(1, 0, 0), GY = new THREE.Vector3(0, 1, 0), GZ = new THREE.Vector3(0, 0, 1);
+// world axis -> parent-local axis via the parent's full matrix; mirrored parents (negative scale) turn the other way
+const _gm = new THREE.Matrix4();
+function glbAxis(R, par, ax, a) {
+  par.updateWorldMatrix(true, false); R.glb.getWorldQuaternion(_gsq);
+  _gm.copy(par.matrixWorld).invert();
+  _gax.copy(ax).applyQuaternion(_gsq).transformDirection(_gm);
+  return par.matrixWorld.determinant() < 0 ? -a : a;
+}
 function glbRot(R, n, ax, a) {
   const b = R.glbBones[n]; if (!b || !a) return;
-  b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_gpq); R.glb.getWorldQuaternion(_gsq);
-  _gax.copy(ax).applyQuaternion(_gsq).applyQuaternion(_gpq.invert()).normalize();
+  a = glbAxis(R, b.parent, ax, a);
   b.quaternion.premultiply(_gq.setFromAxisAngle(_gax, a));
 }
 // swing a limb toward +Z (forward) by a, whichever way it points in the current pose
@@ -366,12 +374,10 @@ function glbSwing(R, n, child, a) {
 const _gpv = new THREE.Vector3(), _gpl = new THREE.Vector3();
 function glbPiv(R, names, pivot, ax, a) {
   const pb = R.glbBones[pivot]; if (!pb || !a) return;
-  pb.updateWorldMatrix(true, false); pb.getWorldPosition(_gpv); R.glb.getWorldQuaternion(_gsq);
+  pb.updateWorldMatrix(true, false); pb.getWorldPosition(_gpv);
   for (const n of names) {
     const b = R.glbBones[n]; if (!b) continue;
-    b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_gpq);
-    _gax.copy(ax).applyQuaternion(_gsq).applyQuaternion(_gpq.invert()).normalize();
-    _gq.setFromAxisAngle(_gax, a);
+    _gq.setFromAxisAngle(_gax, glbAxis(R, b.parent, ax, a));
     _gpl.copy(_gpv); b.parent.worldToLocal(_gpl);
     b.position.sub(_gpl).applyQuaternion(_gq).add(_gpl); b.quaternion.premultiply(_gq);
   }
