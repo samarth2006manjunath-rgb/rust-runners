@@ -344,6 +344,9 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
+  malgrave: { file: 'malgrave.glb', sc: 4.2, metal: .2, lift: 1.7, glow: .22, hideRe: /Symbol|Shadow/, clip: 'transform_r',
+    feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'ummy_attack_long_L_01_088', mo: .5, gunR: 'ummy_attack_long_L_01_088',
+    clips: { idle: 'idle01', hit: 'smash', aim: 'attack_long01', dash: 'dash' }, fire: { fusion: 'counter_destruction_ex' }, ult: 'counter_attack01_ex', square: [.15, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .75 },
   volcanicus: { file: 'volcanicus.glb', retarget: true, follow: { Sword_Bone_025: 'Bip001_R_Hand_022' }, sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
@@ -445,6 +448,7 @@ function glbRTApply(R) {
     _rsv.copy(m.scale); _rd.decompose(m.position, m.quaternion, m.scale); m.scale.copy(_rsv); m.updateMatrix();
   }
 }
+function glbMove(R, clip) { if (R.glbActs && R.glbActs[clip] && !(R.glbMove && R.glbMove.c === clip)) R.glbMove = { c: clip, t: 0 }; }
 function attachGLB(R) {
   const C = GLBK[R.glbK], D = glbData[R.glbK];
   if (!C || !D || R.glb) return;
@@ -473,6 +477,9 @@ function attachGLB(R) {
   R.root.parent.add(sc);
   R.glbActs = {};
   if (C.clips) for (const k in C.clips) { const c = D.clips[C.clips[k]]; if (c) { const a = mixer.clipAction(c); a.clampWhenFinished = true; a.loop = THREE.LoopOnce; R.glbActs[k] = { a, c }; } }
+  // one-off moves (a weapon's firing animation, the ultimate) play by clip name over everything else
+  R.glbMoveKeys = [...new Set([...Object.values(C.fire || {}), ...(C.ult ? [C.ult] : [])])].filter(n => D.clips[n]);
+  for (const n of R.glbMoveKeys) { const a = mixer.clipAction(D.clips[n]); a.clampWhenFinished = true; a.loop = THREE.LoopOnce; R.glbActs[n] = { a, c: D.clips[n] }; }
   R.glb = sc; R.glbMixer = mixer; R.glbAction = action; R.glbC = C; R.glbClip = clip;
   R.glbBones = bones; R.glbRest = rest; R.glbY0 = sc.position.y;
 }
@@ -551,6 +558,7 @@ const GLB_ROBOT = {
   cinderhorn: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_016', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_017', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_018', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_051', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_052', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_053', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_055', 'Bip001_L_Hand_037'] },
   mirehulk: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_041', neck: 'Bip001_Neck_042', head: 'Bip001_Head_043', th: ['Bip001_R_Thigh_023', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_024', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_025', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_071', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_072', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_073', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_074', 'Bip001_L_Hand_00'] },
   skyrend: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_030', neck: 'Bip001_Neck_040', head: 'Bip001_Head_041', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_063', 'Bip001_L_Clavicle_045'], ua: ['Bip001_R_UpperArm_064', 'Bip001_L_UpperArm_046'], fa: ['Bip001_R_Forearm_065', 'Bip001_L_Forearm_047'], wr: ['Bip001_R_Hand_066', 'Bip001_L_Hand_048'] },
+  malgrave: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_064', 'Bip001_L_Clavicle_034'], ua: ['Bip001_R_UpperArm_065', 'Bip001_L_UpperArm_035'], fa: ['Bip001_R_Forearm_066', 'Bip001_L_Forearm_036'], wr: ['Bip001_R_Hand_067', 'Bip001_L_Hand_037'] },
   volcanicus: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_011', neck: 'Bip001_Neck_012', head: 'Bip001_Head_013', th: ['Bip001_R_Thigh_07', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_08', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_09', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_019', 'Bip001_L_Clavicle_014'], ua: ['Bip001_R_UpperArm_020', 'Bip001_L_UpperArm_015'], fa: ['Bip001_R_Forearm_021', 'Bip001_L_Forearm_016'], wr: ['Bip001_R_Hand_022', 'Bip001_L_Hand_017'] },
 };
 function gaitGLB(R, tf) {
@@ -788,10 +796,14 @@ function blendGLB(R, tf) {
       const W = R.glbW || (R.glbW = { idle: 0, hit: 0, aim: 0, dash: 0 }), ez = (k, v, r) => (W[k] += (v - W[k]) * (1 - Math.exp(-dt * r)));
       const pun = s.punch || 0, dash = me && P.dashT > 0 ? 1 : 0;
       W.hit = pun > 0 ? sstep(0, .06, pun) * (1 - sstep(.88, 1, pun)) * kr : 0;
+      const mv = R.glbMove, mo = mv && R.glbActs[mv.c]; let mw = 0;
+      if (mo) { mv.t += dt; const d = mo.c.duration; if (mv.t >= d) R.glbMove = null; else mw = sstep(0, .1, mv.t) * (1 - sstep(d - .3, d, mv.t)) * kr; }
+      const useMv = mw > W.hit; if (useMv) W.hit = mw;
       ez('aim', (s.aimR || 0) * kr * (1 - W.hit), 10); ez('dash', dash * kr, 12); ez('idle', kr * (1 - sstep(.05, .3, s.A || 0)), 4);
       const acts = R.glbActs, set = (k, w, time) => { const o = acts[k]; if (!o) return; const a = o.a; a.stop(); a.reset(); a.clampWhenFinished = true; a.loop = THREE.LoopOnce; a.time = time; a.play(); a.setEffectiveWeight(w); wsum += w; };
       const free = W.hit + W.aim * (1 - W.hit) + W.dash;
-      set('hit', W.hit, Math.min(.96, pun) * acts.hit.c.duration);
+      if (useMv) { acts.hit.a.stop(); set(mv.c, W.hit, mv.t); } else set('hit', W.hit, Math.min(.96, pun) * acts.hit.c.duration);
+      for (const n of R.glbMoveKeys || []) if (!(useMv && n === mv.c)) acts[n].a.stop();
       set('aim', W.aim * (1 - W.hit), (.5 + Math.sin((s.t || 0) * 1.3) * .03) * acts.aim.c.duration);
       set('dash', W.dash * (1 - W.hit), .45 * acts.dash.c.duration);
       set('idle', W.idle * Math.max(0, 1 - free), ((s.t || 0) % acts.idle.c.duration));
@@ -1102,7 +1114,7 @@ const CARS = {
   quarry: { name: 'Quarry', desc: 'A mining drill truck. Its special burrows underground and erupts under enemies. Stands up with a drill for a hand.', hp: 420, spd: 30, acc: 22, turn: 2, grip: 8.5, mass: 2.4, armor: .8, color: 0xd8a020, stats: [2, 2, 4, 4] },
   vaultline: { name: 'Vaultline', desc: 'A freight locomotive. Only runs on its rails, but nothing on the track survives it. Stands up as a heavyweight.', hp: 620, spd: 46, acc: 20, turn: 1, grip: 9, mass: 5, armor: .6, color: 0x2a3a2a, stats: [4, 1, 5, 5] },
   brinehull: { name: 'Brinehull', desc: 'A submarine. Crawls on land, but in water it dives (Q) and surfaces (Space) and fires homing torpedoes. Stands up as a deep-sea diver.', hp: 440, spd: 26, acc: 20, turn: 2, grip: 8, mass: 2.6, armor: .8, color: 0x2a4a5a, stats: [2, 3, 4, 3] },
-  malgrave: { name: 'Malgrave', desc: 'A warlord from the old war. Flies as an alien attack ship with hooked blade wings, then lands as a towering tyrant with a cannon on his arm. In siege mode (F) his special fires a purple annihilation beam.', hp: 520, spd: 40, acc: 32, turn: 2.5, grip: 6.5, mass: 1.6, armor: .8, color: 0xb4b4bc, stats: [4, 4, 4, 3] },
+  malgrave: { name: 'Malgrave', desc: 'A warlord from the old war. Rolls out as a heavy battle tank with a long cannon, then stands as a towering tyrant with a cannon on his arm. His special as a robot is a purple annihilation beam from the arm cannon; in siege mode (F) the tank cannon fires a shell salvo.', hp: 520, spd: 30, acc: 22, turn: 1.9, grip: 9, mass: 3, armor: .7, color: 0xb4b4bc, stats: [2, 3, 5, 4] },
   rook: { name: 'Armored truck', desc: "A Hollow defector's transport. Stands up as Rook, and takes to the air as a gunship (F).", hp: 300, spd: 36, acc: 27, turn: 2.1, grip: 7, mass: 1.8, armor: .85, color: 0x4a4a52, stats: [3, 3, 4, 3] },
 };
 const STAT_NAMES = ['Speed', 'Handling', 'Armor', 'Ramming'];
@@ -1133,7 +1145,7 @@ Object.assign(BOT, {
   gyro: { ...BOT.kestrel, base: 'gyro', name: 'Gyro', as: 'Gyro', role: 'rotor blade', sp: 'Blade storm', spK: 'blades', flySpd: [36, 58], eye: 0x7aff9a },
   quarry: { ...BOT.pickup, base: 'drill', name: 'Quarry', as: 'Quarry', role: 'tunneler', sp: 'Quake slam', spK: 'quake', burrow: true, eye: 0xffb030, sc: 1.15, wd: 1.25, punch: 260, armor: .44, mass: 10 },
   vaultline: { ...BOT.rig, base: 'train', name: 'Vaultline', as: 'Vaultline', role: 'freight brawler', sp: 'Quake slam', spK: 'quake', rail: true, eye: 0xfff0c0, sc: 1.35, wd: 1.45, punch: 320, armor: .34 },
-  malgrave: { ...BOT.kestrel, base: 'warjet', name: 'Malgrave', as: 'Malgrave', role: 'warlord', sp: 'Tyrant slam', spK: 'quake', beam: true, flySpd: [58, 92], eye: 0xc040ff, sc: 1.15, wd: 1.08, r: 2.8, cam: 1.1, carR: 3, carCam: 23, punch: 260, reach: 12, armor: .45, mass: 9, crush: 2.8 },
+  malgrave: { ...BOT.rig, base: 'tank', name: 'Malgrave', as: 'Malgrave', role: 'warlord', sp: 'Annihilation beam', spK: 'beam', eye: 0xc040ff, sc: 1.15, pT: 1.1, wd: 1.08, r: 2.8, cam: 1.1, carR: 3.6, carCam: 24, punch: 260, reach: 12, armor: .45, mass: 9, crush: 2.8 },
   overlord: { ...BOT.vexis, base: 'vexis', name: 'Overlord', as: 'the Overlord', sc: 2.6, eye: 0xc040ff, r: 6 },
 });
 // ---------- custom names: click a name on its card to rename; clear it to restore the original ----------
@@ -1202,6 +1214,7 @@ const WP = {
   grapple: W_('grapple', 'Grapple hook', 'grapple', { rate: 1.1, dmg: 60, range: 70, xc: '#ffd35a' }),
   wreckball: W_('wreckball', 'Wrecking ball', 'wreck', { rate: 1.3, dmg: 260, range: 12, bld: 4, xc: '#ffb030' }),
   sniper: W_('sniper', 'Sniper beam', 'beam', { rate: 1.1, dmg: 260, range: 260, xc: '#ff2a40' }),
+  fusion: W_('fusion', 'Fusion blast', 'beam', { rate: 1.6, dmg: 340, range: 230, lc: 0x9a3aff, lc2: 0xf0d8ff, lw: .9, xc: '#b070ff' }),
   emp: W_('emp', 'EMP bombs', 'bomb', { pt: 'bomb', rate: .9, dmg: 60, splash: 14, life: 6, ammo: 1, emp: true, snd: 'whoosh', xc: '#60c0ff' }),
   lightning: W_('lightning', 'Lightning breath', 'chain', { rate: .45, dmg: 90, range: 42, jumps: 4, mouth: true, xc: '#60e0ff' }),
   heal: W_('heal', 'Repair pulse', 'heal', { rate: 3, amt: .25, range: 30, xc: '#7aff9a' }),
@@ -1231,7 +1244,7 @@ const LOADOUT = {
   gyro: ['minigun', 'seeker', 'rocket', 'bombs'],
   quarry: ['hmg', 'flame', 'grenade', 'mines'],
   vaultline: ['cannon', 'hmg', 'mortar', 'scatter'],
-  malgrave: ['vulcan', 'plasma', 'seeker', 'bombs'],
+  malgrave: ['minigun', 'fusion', 'seeker', 'bombs'],
 };
 const weps = () => (P && P.concordT > 0 && P.cWeps ? P.cWeps : LOADOUT[P ? P.kind : game.car] || LOADOUT.muscle).map(k => WP[k]);
 const WEAPONS = [
@@ -3605,7 +3618,7 @@ function playerFire(dt) {
   tur.kick = Math.max(0, tur.kick - dt * 6); tur.p.position.z = .35 - tur.kick * .3;
   if (!firing) return;
   P.model.g.updateMatrixWorld(true);
-  if (!(w.mouth && mouthPos(tmpV))) (robot ? P.model.mech.gunMuzzle : tur.muzzle).getWorldPosition(tmpV);
+  if (!(w.mouth && mouthPos(tmpV))) (robot && !P.model.mech.glb ? P.model.mech.gunMuzzle : tur.muzzle).getWorldPosition(tmpV);
   const hd = Math.hypot(aim.x - tmpV.x, aim.z - tmpV.z);
   const lk = !!game.airLock, heli = P.form === 'heli', pitch = clamp(Math.atan2(aim.y - tmpV.y, Math.max(hd, 1)), robot || heli ? -1.3 : -.26, robot ? (lk ? 1.25 : .35) : heli ? .8 : lk ? 1.1 : .15);
   const yaw = robot || w.mouth ? Math.atan2(aim.x - tmpV.x, aim.z - tmpV.z) : P.turYaw;
@@ -3632,6 +3645,7 @@ function playerFire(dt) {
   }
   if (P.cd > 0) return;
   P.cd = w.rate * (P.odT > 0 ? .5 : 1);
+  { const F = robot && P.model.mech.glb && GLBK[P.kind] && GLBK[P.kind].fire; if (F && F[w.id]) glbMove(P.model.mech, F[w.id]); }
   const dmg = w.dmg * P.dmgMul * RM, spl = (w.splash || 0) * (robot ? 1.3 : 1), sc = robot ? 1.8 : 1;
   const fire = (o, type) => { const pr = shoot(Object.assign({ x: tmpV.x, y: tmpV.y, z: tmpV.z, owner: 'p', type, dmg, splash: spl, life: w.life, emp: !!w.emp }, o)); pr.mesh.scale.multiplyScalar(sc); return pr; };
   if (SPECIAL_W[w.k]) { SPECIAL_W[w.k](w, { dmg, yaw, pitch, robot, dir }); return; }
@@ -3754,7 +3768,7 @@ const SPECIAL_W = {
     for (const f of foes) { if (!f.alive) continue; const fy = f.kind === 'air' ? f.y : (f.hgt || 2.5) * .5, ox = f.x - tmpV.x, oy = fy - tmpV.y, oz = f.z - tmpV.z, t = ox * dx + oy * dy + oz * dz; if (t < 0 || t > bt) continue; if (Math.hypot(ox - dx * t, oy - dy * t, oz - dz * t) < f.r + 1.2) { bt = t; best = f; } }
     for (let t = 2; t < bt; t += 1.5) { const x = tmpV.x + dx * t, y = tmpV.y + dy * t, z = tmpV.z + dz * t; if (y < 0) { bt = t; best = null; break; } const c = world.colliders.find(c => c.bld && !c.dead && y < c.hgt && Math.abs(x - c.x) < c.hw && Math.abs(z - c.z) < c.hd); if (c) { bt = t; hitC = c; best = null; break; } }
     const ex = tmpV.x + dx * bt, ey = tmpV.y + dy * bt, ez = tmpV.z + dz * bt;
-    fxLine(tmpV.x, tmpV.y, tmpV.z, ex, ey, ez, 0xff3a50, .35, .2); fxLine(tmpV.x, tmpV.y, tmpV.z, ex, ey, ez, 0xffd0d8, .12, .2);
+    fxLine(tmpV.x, tmpV.y, tmpV.z, ex, ey, ez, w.lc || 0xff3a50, w.lw || .35, .2); fxLine(tmpV.x, tmpV.y, tmpV.z, ex, ey, ez, w.lc2 || 0xffd0d8, (w.lw || .35) * .35, .2);
     if (best) hurt(best, o.dmg, true); if (hitC) damageBld(hitC, o.dmg, ex, ey, ez);
     sparks(ex, ey, ez, 10); muzzleLight.position.copy(tmpV); muzzleLight.intensity = 3; sfx('cannon', tmpV.x, tmpV.z); game.shake = Math.max(game.shake, .2);
   },
@@ -4314,7 +4328,7 @@ function spName() {
 }
 function comboSpecial(k) {
   P.special = 0; const D = P.dmgMul;
-  if (k === 'beam') { P.beamT = 5; P.beamHit = new Set(); P.podT = 5; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
+  if (k === 'beam') { if (P.form === 'robot' && P.model.mech.glb && GLBK[P.kind] && GLBK[P.kind].ult) glbMove(P.model.mech, GLBK[P.kind].ult); P.beamT = 5; P.beamHit = new Set(); P.podT = 5; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
   if (k === 'inferno') { P.beamT = 5; P.beamHit = new Set(); sfx('roar', P.x, P.z); sfx('alarm'); toast(spName()); game.shake = Math.max(game.shake, .6); return; }
   if (k === 'burrow') { P.burrowT = 7; P.invT = Math.max(P.invT || 0, 7); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
   if (k === 'ram') {
@@ -6977,7 +6991,7 @@ function updateTrain(dt) {
 const BEAM = { core: null, glow: null };
 function beamTick(dt) {
   const TB = glbSolo(P.kind) && P.form === 'car' && !P.alt;
-  const on = P.beamT > 0 && P.alive && ((P.form === 'car' && P.alt) || P.concordT > 0 || TB) && !P.tfDir;
+  const on = P.beamT > 0 && P.alive && ((P.form === 'car' && P.alt) || P.concordT > 0 || TB || (P.form === 'robot' && P.bot.spK === 'beam')) && !P.tfDir;
   if (!BEAM.core) {
     const mk = (r, c, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.visible = false; m.userData.noFlash = true; scene.add(m); return m; };
     BEAM.core = mk(.9, 0xe8c8ff, .95); BEAM.glow = mk(2.6, 0x8a2aff, .45); BEAM.halo = mk(4.6, 0x5a10d0, .18);
