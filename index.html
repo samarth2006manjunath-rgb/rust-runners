@@ -6720,8 +6720,20 @@ function menuUpdate(dt) {
 
 // ---------- loop ----------
 let last = performance.now();
+// silence everything when the tab is hidden or closed, or when the game view stops being drawn
+// (a hidden panel or iframe stops animation frames but would keep the music timer running)
+function audioAway(away) {
+  if (!AU.ctx || AU.ctx.state === 'closed') return;
+  if (away && AU.ctx.state === 'running') AU.ctx.suspend();
+  else if (!away && AU.ctx.state === 'suspended' && !document.hidden) AU.ctx.resume();
+}
+document.addEventListener('visibilitychange', () => { audioAway(document.hidden); if (document.hidden && game.state === 'play') pauseGame(); });
+addEventListener('pagehide', () => audioAway(true));
+addEventListener('pageshow', () => audioAway(false));
+setInterval(() => { const away = document.hidden || performance.now() - (AU.lastFrame || 0) > 700; if (away !== !!AU.away) { AU.away = away; audioAway(away); } }, 300);
 function frame(now) {
   requestAnimationFrame(frame);
+  AU.lastFrame = performance.now();
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (game.state === 'play') update(dt);
   else if (game.state === 'menu') menuUpdate(dt);
