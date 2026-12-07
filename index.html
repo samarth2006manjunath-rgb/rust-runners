@@ -312,29 +312,11 @@ const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: tru
 // ─── Thresh GLB model ───
 let threshGLBData = null;
 const THRESH_SC = 6.6;
-const THRESH_BONE_MAP = [
-  ['bn_pelvis01_01','hips'],['bn_chest01_02','waist'],['bn_neck01_031','neck'],
-  ['bn_l_shoulder01_015','sh0'],['bn_r_shoulder01_040','sh1'],
-  ['bn_l_upperarm01_016','armU0'],['bn_r_upperarm01_041','armU1'],
-  ['bn_l_forearm01_017','armF0'],['bn_r_forearm01_042','armF1'],
-  ['bn_l_thigh01_062','hip0'],['bn_r_thigh01_067','hip1'],
-  ['bn_l_knee01_063','knee0'],['bn_r_knee01_068','knee1'],
-  ['bn_l_foot01_064','ankle0'],['bn_r_foot01_069','ankle1'],
-];
-function _tgb(R, k) {
-  if (k === 'hips') return R.hips; if (k === 'waist') return R.waist; if (k === 'neck') return R.neck;
-  const i = k.endsWith('0') ? 0 : 1;
-  if (k.startsWith('sh')) return R.sh[i]; if (k.startsWith('armU')) return R.armU[i];
-  if (k.startsWith('armF')) return R.armF[i]; if (k.startsWith('hip')) return R.hip[i];
-  if (k.startsWith('knee')) return R.knee[i]; if (k.startsWith('ankle')) return R.ankle[i];
-  return null;
-}
-const _tQ = new THREE.Quaternion(), _tE = new THREE.Euler();
 function loadThreshGLB() {
   if (typeof THREE.GLTFLoader === 'undefined') return;
   new THREE.GLTFLoader().load('thresh.glb', gltf => {
     const sc = gltf.scene;
-    sc.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
+    sc.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
     threshGLBData = { proto: sc, clips };
     console.log('Thresh GLB loaded:', gltf.animations.map(a=>a.name));
@@ -344,25 +326,88 @@ function attachThreshGLB(R) {
   if (!threshGLBData || R.glb) return;
   const sc = threshGLBData.proto; if (sc.parent) sc.parent.remove(sc);
   sc.scale.setScalar(THRESH_SC);
-  const bones = {}, restQ = {};
-  sc.traverse(n => { if (n.isBone) { bones[n.name] = n; restQ[n.name] = n.quaternion.clone(); } });
+  const bones = {};
+  sc.traverse(n => { if (n.isBone) bones[n.name] = n; });
   const mixer = new THREE.AnimationMixer(sc);
   const toAlt = threshGLBData.clips['transform_to_alt'];
   let action = null;
   if (toAlt) { action = mixer.clipAction(toAlt); action.clampWhenFinished = true; action.loop = THREE.LoopOnce; action.play(); action.time = 0; mixer.update(0); }
   R.root.parent.add(sc);
   R.glb = sc; R.glbMixer = mixer; R.glbAction = action;
-  R.glbBones = bones; R.glbRestQ = restQ;
+  R.glbBones = bones; R.glbY0 = sc.position.y;
   R.glbClips = threshGLBData.clips;
 }
-function poseThreshGLB(R) {
+function poseThreshGLB(R, s, beast) {
   if (!R.glb) return;
-  for (const [gn, gk] of THRESH_BONE_MAP) {
-    const gb = R.glbBones[gn], gm = _tgb(R, gk);
-    if (!gb || !gm) continue;
-    _tE.copy(gm.rotation);
-    _tQ.setFromEuler(_tE);
-    gb.quaternion.copy(R.glbRestQ[gn]).multiply(_tQ);
+  R.glbS = s; R.glbBeast = beast;
+}
+// procedural gait on top of the scrubbed transform pose; axes are in the GLB scene's own space (+Z forward)
+const _gq = new THREE.Quaternion(), _gpq = new THREE.Quaternion(), _gsq = new THREE.Quaternion(), _gax = new THREE.Vector3(), _ga = new THREE.Vector3(), _gb = new THREE.Vector3(), _gF = new THREE.Vector3(0, 0, 1), GX = new THREE.Vector3(1, 0, 0), GY = new THREE.Vector3(0, 1, 0), GZ = new THREE.Vector3(0, 0, 1);
+function glbRot(R, n, ax, a) {
+  const b = R.glbBones[n]; if (!b || !a) return;
+  b.parent.updateWorldMatrix(true, false); b.parent.getWorldQuaternion(_gpq); R.glb.getWorldQuaternion(_gsq);
+  _gax.copy(ax).applyQuaternion(_gsq).applyQuaternion(_gpq.invert()).normalize();
+  b.quaternion.premultiply(_gq.setFromAxisAngle(_gax, a));
+}
+// swing a limb toward +Z (forward) by a, whichever way it points in the current pose
+function glbSwing(R, n, child, a) {
+  const b = R.glbBones[n], c = R.glbBones[child]; if (!b || !c || !a) return;
+  b.updateWorldMatrix(true, true);
+  R.glb.worldToLocal(b.getWorldPosition(_ga)); R.glb.worldToLocal(c.getWorldPosition(_gb));
+  _gb.sub(_ga).normalize().cross(_gF);
+  if (_gb.lengthSq() < .01) _gb.set(-1, 0, 0);
+  glbRot(R, n, _gb.normalize().clone(), a);
+}
+const GLB_FEET = { r: ['bn_r_toe01_070', 'bn_l_toe01_065'], b: ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'] };
+function glbFootY(R, set) {
+  let y = Infinity;
+  for (const n of set) { const b = R.glbBones[n]; if (!b) continue; R.glb.worldToLocal(b.getWorldPosition(_ga)); y = Math.min(y, _ga.y); }
+  return y === Infinity ? 0 : y;
+}
+function gaitThreshGLB(R, tf) {
+  const s = R.glbS || {}, A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
+  const kr = sstep(.85, 1, tf), kb = 1 - sstep(0, .15, tf);
+  if (kr > 0) {
+    const sd = ['r', 'l'], th = ['bn_r_thigh01_067', 'bn_l_thigh01_062'], kn = ['bn_r_knee01_068', 'bn_l_knee01_063'], ft = ['bn_r_foot01_069', 'bn_l_foot01_064'], toe = ['bn_r_toe01_070', 'bn_l_toe01_065'];
+    const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], wr = ['bn_r_wrist01_046', 'bn_l_wrist01_021'];
+    glbRot(R, 'bn_chest01_02', GZ, Math.sin(ph) * A * .1 * kr);
+    glbRot(R, 'bn_chest01_02', GY, Math.sin(ph) * A * .18 * kr);
+    for (let i = 0; i < 2; i++) {
+      const sg = i ? -1 : 1;
+      const hip = sg * Math.sin(ph) * A * .6 * kr, knee = -A * 1.1 * Math.max(0, sg * Math.cos(ph)) * kr;
+      glbSwing(R, th[i], kn[i], hip);
+      glbSwing(R, kn[i], ft[i], knee);
+      glbRot(R, ft[i], GX, (hip + knee) * .8);
+      let arm = -hip * .55, fore = -.15 * A * kr;
+      const pun = s.punch || 0;
+      if (pun > 0 && i === (s.pside ?? 1)) {
+        const d = pun < .3 ? -.7 * pun / .3 : pun < .55 ? lerp(-.7, 1.5, (pun - .3) / .25) : lerp(1.5, 0, (pun - .55) / .45);
+        arm += d; fore += d < 0 ? d * .8 : 0;
+      }
+      glbSwing(R, ua[i], fa[i], arm);
+      glbSwing(R, fa[i], wr[i], fore);
+    }
+    glbRot(R, 'bn_head01_032', GX, -Math.sin(ph * 2) * A * .05 * kr);
+  }
+  if (kb > 0) {
+    const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], df = ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'];
+    const breathe = Math.sin(t * 1.6) * .025;
+    glbRot(R, 'bn_chest01_02', GX, (Math.sin(ph * 2) * A * .06 + breathe) * kb);
+    glbRot(R, 'bn_chest01_02', GZ, Math.sin(ph) * A * .08 * kb);
+    for (let i = 0; i < 2; i++) {
+      const sg = i ? -1 : 1;
+      const hip = sg * Math.sin(ph) * A * .8 * kb, knee = -A * 1.2 * Math.max(0, sg * Math.cos(ph)) * kb;
+      glbSwing(R, ua[i], fa[i], hip);
+      glbSwing(R, fa[i], df[i], knee);
+      glbRot(R, df[i], GX, (hip + knee) * .7);
+    }
+    const sway = Math.sin(t * 1.8) * (.06 + A * .22) * kb;
+    glbRot(R, 'bn_r_thigh01_067', GY, sway); glbRot(R, 'bn_l_thigh01_062', GY, sway);
+    glbRot(R, 'bn_r_knee01_068', GY, sway * 1.4); glbRot(R, 'bn_l_knee01_063', GY, sway * 1.4);
+    const bite = s.bite || 0;
+    glbRot(R, 'bn_dinoneck01_07', GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2) * kb);
+    glbRot(R, 'bn_jaw01_09', GX, (bite * .75 + .03 + Math.sin(t * 1.3) * .03) * kb);
+    glbRot(R, 'bn_l_dinoarm01_012', GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, 'bn_r_dinoarm01_037', GX, Math.sin(t * 2.1 + 1) * .12 * kb);
   }
 }
 function blendThreshGLB(R, tf) {
@@ -377,6 +422,13 @@ function blendThreshGLB(R, tf) {
     R.glbAction.time = tf * R.glbClips['transform_to_alt'].duration;
     R.glbAction.play(); R.glbMixer.update(0);
   }
+  // keep the lowest foot planted while the gait swings the legs
+  const set = tf >= .85 ? GLB_FEET.r : tf <= .15 ? GLB_FEET.b : null;
+  R.glb.position.y = R.glbY0;
+  R.glb.updateMatrixWorld(true);
+  const y0 = set ? glbFootY(R, set) : 0;
+  gaitThreshGLB(R, tf);
+  if (set) { R.glb.updateMatrixWorld(true); R.glb.position.y = R.glbY0 - (glbFootY(R, set) - y0) * THRESH_SC; }
   return true;
 }
 sky.renderOrder = -2; scene.add(sky);
@@ -1924,7 +1976,7 @@ function poseMech(R, s) {
   }
   R.neck.rotation.set(-(s.pitch || 0) * .35 - cr * .3, 0, 0);
   if (R.gun) R.gun.position.y = -1.3 + (s.kick || 0) * .35;
-  if (R.kind === 'thresh') { attachThreshGLB(R); poseThreshGLB(R); }
+  if (R.kind === 'thresh') { attachThreshGLB(R); poseThreshGLB(R, { A: (s.amp || 0) * 1.4, ph: s.ph, t: s.t, punch: s.punch, pside: s.pside }, 0); }
 }
 // G1-style transformation: the robot skeleton folds up inside the vehicle and every panel rides a limb,
 // so the vehicle unfolds on hinges instead of pieces flying apart. A third "siege" pose lies the robot low
@@ -1967,9 +2019,9 @@ function foldRig(R) {
 }
 function blendMech(R, tf) {
   const hf = R.hf || 0, af = R.af || 0, key = tf + hf * 7 + af * 13;
+  if (R.kind === 'thresh' && R.glb) { R.lastTf = key; blendThreshGLB(R, tf); return; }
   if (tf === 0 && hf === 0 && key === R.lastTf) return;
   R.lastTf = key;
-  if (R.kind === 'thresh' && R.glb && blendThreshGLB(R, tf)) return;
   const hk = hf > 0 ? sstep(0, .6, hf) : 0;
   R.hips.rotation.x = R.hips.rotation.z = 0; R.hips.position.z = 0; R.sk.scale.setScalar(R.sc);
   if (tf <= 0 && af <= 0) {
@@ -2026,6 +2078,7 @@ function poseBeast(R, s) {
     else { p.g.position.copy(p.c); p.g.quaternion.copy(_bq); }
     p.g.scale.setScalar(1);
   }
+  if (R.kind === 'thresh' && R.glb) { poseThreshGLB(R, { A: A * 1.4, ph, t, bite }, 1); blendThreshGLB(R, 0); }
 }
 function shatterMech(model, vx = 0, vz = 0) {
   const R = model.mech; if (!R) return;
