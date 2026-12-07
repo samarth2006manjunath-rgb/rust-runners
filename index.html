@@ -5716,24 +5716,7 @@ function roamSpawn(k) {
 // ---------- wanted level, day/night patrols ----------
 const nightNow = () => -Math.cos(ATM.tod * TAU) < -.08;
 function wantedTick(m, dt) {
-  const R = m.roam, W = R.wanted || (R.wanted = { heat: 0, lvl: 0, k: m.kills, t: 30, last: 0 });
-  if (m.kills > W.k) { W.heat = Math.min(27, W.heat + m.kills - W.k); W.k = m.kills; W.last = ms.t; }
-  if (!P.alive && W.heat > 0) { W.heat = 0; W.lvl = 0; W.hide = false; toast('Wrecked: your wanted level is cleared'); }
-  const hide = P.alive && W.heat > 0 && (P.under || (m.base && Math.hypot(P.x - m.base.x, P.z - m.base.z) < 30));
-  if (hide && !W.hide) toast(P.under ? 'Hiding underwater: your stars fade fast' : 'Hiding at your base: your stars fade fast');
-  W.hide = hide;
-  if (ms.t - W.last > (hide ? 6 : 25)) W.heat = Math.max(0, W.heat - dt * (hide ? 2.5 : .5));
-  const lvl = Math.min(5, Math.floor(W.heat / 5));
-  if (lvl > W.lvl) { banner('Wanted ' + '★'.repeat(lvl), 'Hunters are coming for you'); sfx('alarm'); W.t = Math.min(W.t, 6); }
-  else if (lvl < W.lvl && lvl === 0) toast('The hunters lost your trail');
-  W.lvl = lvl;
-  W.t -= dt;
-  if (lvl >= 1 && W.t <= 0 && P.alive) {
-    W.t = 48 - lvl * 6;
-    const wave = ['raiders', lvl >= 2 && 'hollow', lvl >= 3 && 'heli', lvl >= 4 && 'jets', lvl >= 5 && 'beast'].filter(Boolean);
-    toast(`Hunters incoming ${'★'.repeat(lvl)}`);
-    wave.forEach((k, i) => later(i * 1.5, () => { if (P && P.alive) roamSpawn(k); }));
-  }
+  const R = m.roam; // wanted level and hunter waves removed
   if (game.patrols !== false) {
     R.patT = (R.patT ?? 25) - dt;
     if (R.patT <= 0 && P.alive) {
@@ -5747,7 +5730,7 @@ function wantedTick(m, dt) {
     }
   }
 }
-const wantedStr = m => { const W = m.roam && m.roam.wanted, l = W ? W.lvl : 0; return l ? 'Wanted ' + '★'.repeat(l) + '☆'.repeat(5 - l) + (W.hide ? ' · hiding' : '') : ''; };
+const wantedStr = m => '';
 // ---------- the Overlord's lair (open world) ----------
 function lairSetup(m) {
   if (!world.open) return;
