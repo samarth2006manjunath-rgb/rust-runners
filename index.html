@@ -52,6 +52,7 @@ h1,h2,h3,.btn,.stencil{font-family:'Black Ops One',Impact,system-ui,sans-serif;f
 .card:hover,.card:focus-visible{border-color:var(--haz);outline:none;transform:translateY(-2px)}
 .card.sel{border-color:var(--haz);background:#2a2018}
 .card h3{font-size:24px;color:var(--bone);line-height:1.1}
+.card h3.rn{cursor:text;align-self:flex-start;border-bottom:1px dashed transparent}.card h3.rn:hover{border-bottom-color:#f2b632}.card h3.rn:hover::after{content:' ✎';font-size:15px;color:#f2b632}
 .card p{margin:0;color:var(--dim);font-weight:500;font-size:16px}
 .ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .tag{font-size:14px;color:#1d1815;background:var(--bone);padding:1px 8px}
@@ -572,6 +573,7 @@ const CARS = {
   vaultline: { name: 'Vaultline', desc: 'A freight locomotive. Only runs on its rails, but nothing on the track survives it. Stands up as a heavyweight.', hp: 620, spd: 46, acc: 20, turn: 1, grip: 9, mass: 5, armor: .6, color: 0x2a3a2a, stats: [4, 1, 5, 5] },
   pyrecrest: { name: 'Pyrecrest', desc: 'Primal. A fire phoenix with a trail of flame. Once per life it is reborn from its own ashes.', hp: 280, spd: 34, acc: 30, turn: 2.6, grip: 6, mass: 1, armor: .9, color: 0xc8401a, stats: [4, 5, 2, 2], beast: true },
   brinehull: { name: 'Brinehull', desc: 'A submarine. Crawls on land, but in water it dives (Q) and surfaces (Space) and fires homing torpedoes. Stands up as a deep-sea diver.', hp: 440, spd: 26, acc: 20, turn: 2, grip: 8, mass: 2.6, armor: .8, color: 0x2a4a5a, stats: [2, 3, 4, 3] },
+  malgrave: { name: 'Malgrave', desc: 'A warlord from the old war. Flies as an alien attack ship with hooked blade wings, then lands as a towering tyrant with a cannon on his arm. In siege mode (F) his special fires a purple annihilation beam.', hp: 520, spd: 40, acc: 32, turn: 2.5, grip: 6.5, mass: 1.6, armor: .8, color: 0xb4b4bc, stats: [4, 4, 4, 3] },
   rook: { name: 'Armored truck', desc: "A Hollow defector's transport. Stands up as Rook, and takes to the air as a gunship (F).", hp: 300, spd: 36, acc: 27, turn: 2.1, grip: 7, mass: 1.8, armor: .85, color: 0x4a4a52, stats: [3, 3, 4, 3] },
 };
 const STAT_NAMES = ['Speed', 'Handling', 'Armor', 'Ramming'];
@@ -602,8 +604,37 @@ Object.assign(BOT, {
   quarry: { ...BOT.pickup, base: 'drill', name: 'Quarry', as: 'Quarry', role: 'tunneler', sp: 'Quake slam', spK: 'quake', burrow: true, eye: 0xffb030, sc: 1.15, wd: 1.25, punch: 260, armor: .44, mass: 10 },
   vaultline: { ...BOT.rig, base: 'train', name: 'Vaultline', as: 'Vaultline', role: 'freight brawler', sp: 'Quake slam', spK: 'quake', rail: true, eye: 0xfff0c0, sc: 1.35, wd: 1.45, punch: 320, armor: .34 },
   pyrecrest: { ...BOT.skyrend, base: 'skyrend', name: 'Pyrecrest', as: 'Pyrecrest', role: 'phoenix', sp: 'Firestorm', spK: 'firestorm', eye: 0xffd040, rebirth: true },
+  malgrave: { ...BOT.kestrel, base: 'warjet', name: 'Malgrave', as: 'Malgrave', role: 'warlord', sp: 'Tyrant slam', spK: 'quake', beam: true, flySpd: [58, 92], eye: 0xc040ff, sc: 1.15, wd: 1.08, r: 2.8, cam: 1.1, carR: 3, carCam: 23, punch: 260, reach: 12, armor: .45, mass: 9, crush: 2.8 },
   overlord: { ...BOT.vexis, base: 'vexis', name: 'Overlord', as: 'the Overlord', sc: 2.6, eye: 0xc040ff, r: 6 },
 });
+// ---------- custom names: click a name on its card to rename; clear it to restore the original ----------
+const DEF_NAMES = {}; for (const k in CARS) DEF_NAMES[k] = { car: CARS[k].name, bot: BOT[k] && BOT[k].name, as: BOT[k] && BOT[k].as };
+function applyNames() {
+  save.names = save.names || {};
+  for (const k in DEF_NAMES) {
+    const n = (save.names[k] || '').trim(), D = DEF_NAMES[k];
+    CARS[k].name = n || D.car;
+    if (BOT[k]) { BOT[k].name = n || D.bot; BOT[k].as = n || D.as; }
+  }
+}
+applyNames();
+function renameCar(k, h3) {
+  const old = document.getElementById('rnbox'); if (old) old.remove();
+  const r = h3.getBoundingClientRect(), inp = document.createElement('input');
+  inp.id = 'rnbox'; inp.maxLength = 24; inp.value = CARS[k].name; inp.placeholder = DEF_NAMES[k].car;
+  inp.title = 'Type a new name. Enter saves, Esc cancels, empty restores the original.';
+  Object.assign(inp.style, { position: 'fixed', left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: Math.max(180, r.width + 8) + 'px', height: r.height + 8 + 'px', zIndex: 999, font: getComputedStyle(h3).font, color: '#f1e3c8', background: '#0d0b0a', border: '2px solid #f2b632', padding: '0 6px', outline: 'none' });
+  document.body.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    if (ok) { const v = inp.value.replace(/[<>]/g, '').trim(); save.names = save.names || {}; if (!v || v === DEF_NAMES[k].car) delete save.names[k]; else save.names[k] = v; applyNames(); persist(); }
+    inp.remove(); renderCars(); if (typeof showCar === 'function') showCar();
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+  inp.addEventListener('keyup', e => e.stopPropagation());
+  inp.addEventListener('blur', () => finish(true));
+}
 const UPG = [
   { k: 'armor', name: 'Armor plating', d: '+15% max health' },
   { k: 'engine', name: 'Engine', d: '+7% speed and acceleration' },
@@ -671,6 +702,7 @@ const LOADOUT = {
   quarry: ['hmg', 'flame', 'grenade', 'mines'],
   vaultline: ['cannon', 'hmg', 'mortar', 'scatter'],
   pyrecrest: ['breath', 'plasma', 'magma', 'bombs'],
+  malgrave: ['vulcan', 'plasma', 'seeker', 'bombs'],
 };
 const weps = () => (LOADOUT[P ? P.kind : game.car] || LOADOUT.muscle).map(k => WP[k]);
 const WEAPONS = [
@@ -892,6 +924,7 @@ const RSTY = {
   gyro: { t: 'slim', h: 'visor', hand: 'fist', ft: 'jet', sh: 'round', lw: .9, tr: 0x7aff9a, fr: [0x22302a, 0x4a5a4e] },
   quarry: { t: 'brute', h: 'dome', hand: 'big', ft: 'tread', sh: 'box', lw: 1.2, tr: 0xd8a020, fr: [0x2a2622, 0x5a5040] },
   vaultline: { t: 'siege', h: 'porthole', hand: 'big', ft: 'boot', sh: 'round', lw: 1.3, tr: 0xd8a838, fr: [0x1a1e1a, 0x3a4a3a] },
+  malgrave: { t: 'v', h: 'warhelm', hand: 'fist', ft: 'jet', sh: 'spike', lw: 1.05, tr: 0x7a3ae0, fr: [0x24222a, 0x6a6a74] },
   pyrecrest: { t: 'v', h: 'beak', hand: 'claw', ft: 'talon', sh: 'spike', lw: .85, tr: 0xffa020, fr: [0x3a1a12, 0x7a3020] },
   brinehull: { t: 'barrel', h: 'porthole', hand: 'big', ft: 'boot', sh: 'round', lw: 1.15, tr: 0xe0a030, fr: [0x1a2630, 0x3a4a56] },
 };
@@ -981,6 +1014,11 @@ function buildMech(o = {}) {
   else if (HD === 'cage') { box(1.3, 1.05, 1.25, color, 0, .85, 0, v); for (const sd of [-1, 1]) { glow(cyl(.18, .1, EYE, sd * .32, .95, .66, v)).rotation.x = H; box(.1, .1, 1.5, FD, sd * .7, 1.45, 0, v); } box(1.5, .1, .1, FD, 0, 1.45, .7, v); box(1.5, .1, .1, FD, 0, 1.45, -.7, v); }
   else if (HD === 'facet') { const c = mesh(SPH, color, .75, .9, .8, 0, .95, 0, v); c.rotation.y = .5; for (const sd of [-1, 1]) { const e = glow(box(.42, .1, .08, EYE, sd * .24, 1, .7, v)); e.rotation.z = -sd * .4; } box(.1, .6, 1, TR, 0, 1.7, -.2, v); }
   else if (HD === 'finhead') { box(1.2, 1, 1.4, color, 0, .9, .1, v); box(.14, 1.2, 1.6, TR, 0, 1.6, -.3, v).rotation.x = -.3; for (const sd of [-1, 1]) { const f = box(.1, .8, .9, TR, sd * .7, 1.1, -.2, v); f.rotation.z = sd * .6; glow(box(.22, .14, .1, EYE, sd * .32, 1, .82, v)); } }
+  else if (HD === 'warhelm') {
+    box(1.35, 1.2, 1.3, color, 0, .9, 0, v); box(.9, .55, .2, FD, 0, .62, .62, v); glow(box(.95, .14, .08, EYE, 0, 1, .68, v));
+    box(.22, 1.3, 1.7, color, 0, 1.75, -.05, v); box(.24, .16, 1.5, TR, 0, 2.38, -.05, v);
+    for (const sd of [-1, 1]) { const ck = box(.18, 1.1, 1.1, color, sd * .78, 1, .1, v); ck.rotation.z = sd * .22; const fl = box(.12, .9, .7, TR, sd * .9, 1.65, -.2, v); fl.rotation.z = sd * .5; }
+  }
   else if (HD === 'medic') { mesh(SPH, color, .8, .75, .8, 0, .95, 0, v); glow(box(1.1, .22, .1, MB(0x7aff9a), 0, .95, .74, v)); box(.12, .4, .05, 0xc02020, 0, 1.45, .58, v); box(.4, .12, .05, 0xc02020, 0, 1.45, .58, v); }
   else if (HD === 'porthole') { mesh(SPH, color, 1, 1, 1, 0, 1, 0, v); const pt = glow(cyl(.5, .2, EYE, 0, 1, .85, v)); pt.rotation.x = H; const rim = cyl(.62, .14, FM, 0, 1, .8, v); rim.rotation.x = H; for (const sd of [-1, 1]) cyl(.25, .4, FM, sd * .95, 1, 0, v).rotation.z = H; }
   else {
@@ -1611,6 +1649,40 @@ function buildMech(o = {}) {
       // tail -> hip spur
       pg = PNL(0, 1.6, -3, hips, [0, -.5, -1], [-1, 0, 0], 1, .08, .5, [0, -1, -3]); box(.6, .4, 2.6, DK, 0, 0, 0, pg);
       tp = [.7, .8, [1.2, 3.6, -1.3], 1.1, .85];
+    } else if (K === 'warjet') {
+      hw = 1.1; by = 1.6; len = 8.4;
+      const PU = 0x6a2ad8, SV = 0x8c8c96;
+      // armoured fuselage -> backpack spine
+      pg = PNL(0, 1.6, -.6, waist, [0, 2.2, -1.3], [H, 0, 0], .55, .18, .6, [0, 3.5, -2.5]);
+      box(1.8, 1.1, 5.6, color, 0, 0, 0, pg); box(1.2, .22, 4.6, SV, 0, .62, 0, pg); for (const z of [-1.6, 0, 1.6]) glow(box(.5, .08, .7, MB(PU), 0, .75, z, pg));
+      for (const sd of [-1, 1]) { const f = box(.12, 1.1, 1.6, color, sd * .45, 1.05, -1.6, pg); f.rotation.z = sd * .35; }
+      // hooked nose with the blue core -> chest
+      pg = PNL(0, 1.65, 3.4, waist, [0, 2.0, 1.15], [H, 0, 0], .75, .2, .65, [0, 2.5, 3]);
+      box(1.6, 1, 1.8, color, 0, 0, 0, pg); mesh(CONE, color, .7, 2.2, .45, 0, -.1, 1.9, pg).rotation.x = H;
+      glow(mesh(SPH, MB(0x4aa0ff), .45, .35, .55, 0, .5, -.1, pg)); for (const sd of [-1, 1]) glow(box(.1, .08, 1.4, MB(PU), sd * .7, .3, .3, pg));
+      for (let i = 0; i < 2; i++) {
+        const sd = i ? 1 : -1;
+        // crescent blade wings -> wings on the back
+        pg = PNL(sd * .9, 1.5, -.4, waist, [sd * 1.05, 2.8, -1.45], [0, 0, sd * 1.05], .62, .3, .8, [sd * 3, 4, -2]);
+        const wg = new THREE.Group(); pg.add(wg);
+        box(2.6, .18, 2.4, color, sd * 1.4, 0, -.2, wg);
+        const w2 = box(2.6, .15, 1.5, color, sd * 3.5, 0, -1.1, wg); w2.rotation.y = sd * .55;
+        const w3 = box(2.8, .13, .7, color, sd * 4.9, 0, .4, wg); w3.rotation.y = -sd * 1.05;
+        const tip = mesh(CONE, SV, .2, 1.6, .12, sd * 4.4, 0, 1.9, wg); tip.rotation.x = H;
+        glow(box(2.2, .06, .5, MB(PU), sd * 1.5, .12, -.3, wg)); const gs = glow(box(2, .06, .35, MB(PU), sd * 3.4, .1, -1.1, wg)); gs.rotation.y = sd * .55;
+        // forward claws -> shoulder spikes
+        pg = PNL(sd * 1.05, 1.9, 2.2, pod[i], [sd * .6, 1.35, -.1], [0, 0, -sd * .4], 1, .32, .78, [sd * 3.5, 2.5, 0]);
+        const cl = box(.16, .9, 2, color, 0, 0, 0, pg); cl.rotation.z = sd * .5; mesh(CONE, SV, .14, 1.1, .14, sd * .3, .7, .4, pg).rotation.z = -sd * .6;
+        // engine nacelles -> forearms (the right one is the arm cannon)
+        pg = PNL(sd * 1.15, 1.3, .6, armF[i], [sd * .1, -1.3, 0], [H, 0, 0], .95, .4, .85, [sd * 3, 3, -1]);
+        box(.75, .8, 2.8, SV, 0, 0, 0, pg); glow(box(.5, .5, .1, MB(PU), 0, 0, 1.41, pg));
+        // tail prongs -> shins with thrusters at the heel
+        pg = PNL(sd * .6, 1.45, -3.4, knee[i], [0, -1.25, .1], [-H, 0, 0], 1.05, 0, .42, [sd * 1.5, -1, 2]);
+        box(.7, .6, 2.4, color, 0, 0, 0, pg); const pr = mesh(CONE, SV, .2, 1.4, .2, 0, 0, -1.8, pg); pr.rotation.x = -H; glow(box(.5, .3, .08, MB(0xb070ff), 0, 0, -1.22, pg));
+      }
+      // tail block -> hips
+      pg = PNL(0, 1.5, -3.3, hips, [0, -.2, -.7], [0, 0, 0], .9, .08, .5, [0, -1, -3]); box(1.4, .9, 1.8, color, 0, 0, 0, pg);
+      tp = [.75, 1.7, [1.2, 3.6, -1.3], 1.1, .8];
     } else if (K === 'kestrel') {
       hw = .9; by = 1.5; len = 8;
       const AC2 = 0xd8602a;
@@ -1700,6 +1772,7 @@ function mechExtras(k, R, color, acc) {
   const robo = (bone, f) => { const v = new THREE.Group(); bone.add(v); f(v); R.vis.push({ v, w0: .55, w1: 1, f: 1 }); };
   if (k === 'torrent') robo(R.sh[1], v => { box(1.4, 1.2, 2.2, color, .5, 1.3, -.2, v); cyl(.32, 5, 0x3a4228, .5, 1.35, 2.2, v).rotation.x = H; });
   else if (k === 'mender') robo(R.waist, v => { box(1, .32, .1, 0xc02020, 0, 2.4, 1, v); box(.32, 1, .1, 0xc02020, 0, 2.4, 1, v); });
+  else if (k === 'malgrave') robo(R.armF[1], v => { cyl(.5, 2.6, 0x3a3842, .35, -1.3, .45, v); cyl(.36, .12, MB(0xb070ff), .35, -2.62, .45, v).userData.noFlash = true; for (const y of [-.6, -1.4]) cyl(.56, .16, 0x7a3ae0, .35, y, .45, v); });
   else if (k === 'stormtail') robo(R.waist, v => { for (let i = 0; i < 4; i++) mesh(CONE, 0x60e0ff, .25, 1.2, .25, 0, 1 + i * .8, -1, v).rotation.x = -.5; });
   R.xcar = [];
 }
@@ -3613,7 +3686,7 @@ function tickSpecial(dt) {
 // each form has its own special: vehicles ram (beasts roar, subs ping), fliers carpet-bomb, siege mode shells
 function spName() {
   if (!P || !P.bot) return '';
-  if (P.form === 'car' && P.alt) return 'Siege salvo';
+  if (P.form === 'car' && P.alt) return P.bot.beam ? 'Annihilation beam' : 'Siege salvo';
   if (P.form === 'car' && P.bot.burrow) return 'Burrow strike';
   if (P.form === 'car') return P.bot.sub ? P.bot.sp : P.model.mech && P.model.mech.beast ? 'Primal roar' : 'Ram charge';
   if (P.form === 'heli' && P.bot.flier) return 'Carpet bombs';
@@ -3621,6 +3694,7 @@ function spName() {
 }
 function comboSpecial(k) {
   P.special = 0; const D = P.dmgMul;
+  if (k === 'beam') { P.beamT = 2.4; P.beamHit = new Set(); P.podT = 2.4; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
   if (k === 'burrow') { P.burrowT = 3.5; P.invT = Math.max(P.invT || 0, 3.5); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
   if (k === 'ram') {
     P.ramT = 1.5; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 1.5); P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Ram charge!');
@@ -3659,7 +3733,7 @@ function tickRam(dt) {
   bldArea(P.x + fx * 3, 1.5, P.z + fz * 3, 4, 200 * dt * 10, false);
 }
 function doSpecial(B) {
-  if (P.form === 'car' && P.alt) return comboSpecial('salvo');
+  if (P.form === 'car' && P.alt) return comboSpecial(B.beam ? 'beam' : 'salvo');
   if (P.form === 'car' && B.burrow && !P.alt) return comboSpecial('burrow');
   if (P.form === 'car' && !B.sub) return comboSpecial(P.model.mech && P.model.mech.beast ? 'roar' : 'ram');
   if (P.form === 'heli' && B.flier) return comboSpecial('carpet');
@@ -6059,7 +6133,38 @@ function updateTrain(dt) {
   for (const w of m.wheels) w.w.rotation.x += P.rv * dt / .55;
 }
 // ---------- per-character extras: rotor saw, drill, burrow, firestorm, rebirth ----------
+// purple annihilation beam: one-shots everything it touches and passes through buildings and terrain
+const BEAM = { core: null, glow: null };
+function beamTick(dt) {
+  const on = P.beamT > 0 && P.alive && P.form === 'car' && P.alt && !P.tfDir;
+  if (!BEAM.core) {
+    const mk = (r, c, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.visible = false; m.userData.noFlash = true; scene.add(m); return m; };
+    BEAM.core = mk(.9, 0xe8c8ff, .95); BEAM.glow = mk(2.6, 0x8a2aff, .45); BEAM.halo = mk(4.6, 0x5a10d0, .18);
+  }
+  if (!on) { if (BEAM.core.visible) { BEAM.core.visible = BEAM.glow.visible = BEAM.halo.visible = false; } if (!(P.beamT > 0) || !P.alive || !P.alt) P.beamT = 0; return; }
+  P.beamT -= dt; P.podT = Math.max(P.podT, .3);
+  const mz = P.model.tur && P.model.tur.muzzle; if (mz) mz.getWorldPosition(tmpV); else tmpV.set(P.x, P.py + 2, P.z);
+  const o = tmpV.clone(), d = new THREE.Vector3(aim.x - o.x, aim.y - o.y, aim.z - o.z); if (d.lengthSq() < 1) d.set(Math.sin(P.h), 0, Math.cos(P.h)); d.normalize();
+  const L = 520, mid = o.clone().addScaledVector(d, L / 2), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+  const pulse = 1 + .18 * Math.sin(ms.t * 40), fade = Math.min(1, P.beamT / .35, (2.4 - P.beamT) / .15 + .2);
+  for (const [m, s] of [[BEAM.core, 1], [BEAM.glow, pulse], [BEAM.halo, pulse * 1.1]]) { m.visible = true; m.position.copy(mid); m.quaternion.copy(q); m.scale.set(s * fade, L, s * fade); }
+  muzzleLight.color.setHex(0xa040ff); muzzleLight.position.copy(o); muzzleLight.intensity = 6; game.shake = Math.max(game.shake, .25);
+  // everything in the path takes 100% of its health as damage
+  for (const f of foes) {
+    if (!f.alive || P.beamHit.has(f)) continue;
+    const fy = f.kind === 'air' ? (f.y || 10) : (f.y || 0) + 2.5, rx = f.x - o.x, ry = fy - o.y, rz = f.z - o.z, t = rx * d.x + ry * d.y + rz * d.z;
+    if (t < 0 || t > L) continue;
+    const px = rx - d.x * t, py = ry - d.y * t, pz = rz - d.z * t;
+    if (Math.hypot(px, py * .6, pz) < (f.r || 1.5) + 3.5) { P.beamHit.add(f); f.noKill = false; hurt(f, Math.max(f.hp, f.max || 0) + 1, true); sparks(f.x, fy, f.z, 16); emit(f.x, fy, f.z, { vx: 0, vy: 4, vz: 0, color: 0xc070ff, life: .6, size: 3, grow: 4, alpha: .6 }); }
+  }
+  for (const b of barrels) if (b.alive && Math.hypot(b.x - o.x - d.x * ((b.x - o.x) * d.x + (b.z - o.z) * d.z), b.z - o.z - d.z * ((b.x - o.x) * d.x + (b.z - o.z) * d.z)) < 4) killBarrel(b);
+  for (let t = 6; t < L; t += 7) { const y = o.y + d.y * t; if (y < -2 || y > 120) continue; bldArea(o.x + d.x * t, Math.max(1, y), o.z + d.z * t, 4.5, 4000 * dt, true); }
+  for (let i = 0; i < 6; i++) { const t = rand(2, 260); emit(o.x + d.x * t + rand(-1.5, 1.5), o.y + d.y * t + rand(-1.5, 1.5), o.z + d.z * t + rand(-1.5, 1.5), { vx: rand(-3, 3), vy: rand(-1, 3), vz: rand(-3, 3), color: pick([0xc070ff, 0x8a2aff, 0xf0d8ff]), life: .45, size: .9, grow: -1 }); }
+  if (Math.random() < dt * 8) sfx('cannon', o.x, o.z);
+  if (P.beamT <= 0) { P.beamT = 0; muzzleLight.color.setHex(0xffd070); }
+}
 function charTick(dt) {
+  beamTick(dt);
   const R = P.model.mech; if (!R) return;
   if (R.gyro) R.gyro.rotation.y += dt * (P.form === 'heli' ? 34 : P.bladeT > 0 ? 44 : 5);
   if (R.gyroT) R.gyroT.rotation.x += dt * (P.form === 'heli' ? 40 : 0);
@@ -6371,7 +6476,7 @@ function renderPaint() {
   $('#paint').innerHTML = `<div class="uphead"><h3>Paint shop</h3><span class="scrap">${tot} energy core${tot === 1 ? '' : 's'} found</span></div><div class="pr"><span>Body</span>${body}</div><div class="pr"><span>Arms and legs</span>${acc}</div>`;
 }
 function renderCars() {
-  $('#clist').innerHTML = Object.entries(CARS).map(([k, c]) => `<button class="card${k === game.car ? ' sel' : ''}" data-car="${k}"${(k === 'rook' && rookLocked()) || storyOnly(k) ? ' disabled style="opacity:.45;cursor:default"' : ''}><h3>${c.name}</h3><p>${storyOnly(k) ? 'Free play and free roam only.' : k === 'rook' && rookLocked() ? 'Locked. Rook joins the squad in story chapter 3.' : c.desc}</p><p class="lo">Weapons: ${(LOADOUT[k] || LOADOUT.muscle).map(x => WP[x].name).join(' · ')}</p>${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</span></div>`).join('')}${BOT[k] ? `<div class="mtag on">Transforms (T): ${BOT[k].name}, ${BOT[k].role} · G: ${BOT[k].sp}</div>` : ''}</button>`).join('');
+  $('#clist').innerHTML = Object.entries(CARS).map(([k, c]) => `<button class="card${k === game.car ? ' sel' : ''}" data-car="${k}"${(k === 'rook' && rookLocked()) || storyOnly(k) ? ' disabled style="opacity:.45;cursor:default"' : ''}><h3 class="rn" data-rn="${k}" title="Click to rename">${c.name}</h3><p>${storyOnly(k) ? 'Free play and free roam only.' : k === 'rook' && rookLocked() ? 'Locked. Rook joins the squad in story chapter 3.' : c.desc}</p><p class="lo">Weapons: ${(LOADOUT[k] || LOADOUT.muscle).map(x => WP[x].name).join(' · ')}</p>${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</span></div>`).join('')}${BOT[k] ? `<div class="mtag on">Transforms (T): ${BOT[k].name}, ${BOT[k].role} · G: ${BOT[k].sp}</div>` : ''}</button>`).join('');
   const u = upOf(game.car);
   $('#upg').innerHTML = `<div class="uphead"><h3>Upgrade the ${CARS[game.car].name.toLowerCase()}</h3><span class="scrap">${save.scrap} scrap</span></div><div class="uplist">` + UPG.map(x => {
     const lv = u[x.k], cost = UPG_COST[lv], can = lv < 3 && save.scrap >= cost;
@@ -6383,6 +6488,7 @@ function renderCars() {
   $('#gback').dataset.go = roam ? 'roam' : story ? 'story' : 'missions'; $('#gback').textContent = roam ? 'Back to regions' : story ? 'Back to chapters' : 'Back to jobs';
 }
 document.addEventListener('click', e => {
+  const rn = e.target.closest('[data-rn]'); if (rn) { e.preventDefault(); e.stopPropagation(); renameCar(rn.dataset.rn, rn); return; }
   if (kitClick(e)) return;
   const go = e.target.closest('[data-go]'); if (go) { showScreen(go.dataset.go); return; }
   const mi = e.target.closest('[data-mi]'); if (mi) { game.mode = 'free'; game.mi = +mi.dataset.mi; if (game.car === 'rook' && rookLocked()) { game.car = 'muscle'; showCar(); } showScreen('garage'); return; }
