@@ -704,7 +704,7 @@ const LOADOUT = {
   pyrecrest: ['breath', 'plasma', 'magma', 'bombs'],
   malgrave: ['vulcan', 'plasma', 'seeker', 'bombs'],
 };
-const weps = () => (LOADOUT[P ? P.kind : game.car] || LOADOUT.muscle).map(k => WP[k]);
+const weps = () => (P && P.concordT > 0 && P.cWeps ? P.cWeps : LOADOUT[P ? P.kind : game.car] || LOADOUT.muscle).map(k => WP[k]);
 const WEAPONS = [
   { id: 'mg', name: 'Machine gun', rate: .075, dmg: 9, speed: 150, spread: .028, life: .8, xc: '#f2b632' },
   { id: 'cannon', name: 'Cannon', rate: .85, dmg: 80, splash: 6.5, speed: 85, life: 2, xc: '#f1e3c8' },
@@ -930,7 +930,7 @@ const RSTY = {
 };
 function buildMech(o = {}) {
   const KK = BOT[o.kind] ? o.kind : 'muscle', B = BOT[KK], K = B.base || KK, WD = B.wd, HS = 1 + (WD - 1) * .7;
-  const color = o.color ?? 0xb8322a, eyeC = o.eye ?? B.eye, AL = o.armorLvl || 0, armC = o.armC ?? color, legC = o.legC ?? color;
+  const color = o.color ?? 0xb8322a, eyeC = o.eye ?? B.eye, AL = o.armorLvl || 0, armC = o.armC ?? color, legCs = o.legC ?? color;
   const DK = 0x2f2b28, MT = 0x5a5650, PS = 0x9a958c, GL = 0x2c3a44, dk = 0x2a2420, H = Math.PI / 2;
   const g = new THREE.Group(), b = new THREE.Group(); g.add(b);
   const sk = new THREE.Group(); b.add(sk); sk.scale.setScalar(B.sc);
@@ -1040,7 +1040,7 @@ function buildMech(o = {}) {
     v = V(pod[i], .45, .85); box(1.2, .45, 1.7, FM, sd * .55, .5, 0, v);
     for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) box(.24, .06, .24, 0x1a1512, sd * .55 + (j - .5) * .45, .74, (k - 1) * .5, v, false);
     v = V(armU[i], .4, .8); box(.95 * LW, 2.3, .95 * LW, FM, 0, -1.2, 0, v); cyl(.13, 1.8, PS, 0, -1.2, .55 * LW, v); cyl(.55 * LW, .9, FD, 0, -2.5, 0, v).rotation.z = H;
-    v = V(armF[i], .45, .85); box(1.25 * LW, 2.2, 1.3 * LW, armC, 0, -1.15, 0, v);
+    v = V(armF[i], .45, .85); box(1.25 * LW, 2.2, 1.3 * LW, Array.isArray(armC) ? armC[i] : armC, 0, -1.15, 0, v);
     const HN = ST.hand;
     if (HN === 'big') { box(1.55, 1.2, 1.45, FD, 0, -2.8, 0, v); for (let k = 0; k < 4; k++) box(.3, .7, .3, FD, (k - 1.5) * .36, -3.6, .4, v); }
     else if (HN === 'claw') { box(1, .9, 1, FD, 0, -2.7, 0, v); for (let k = 0; k < 3; k++) { const c = mesh(CONE, 0xd8c8a0, .14, 1.1, .14, (k - 1) * .35, -3.6, .3, v); c.rotation.x = Math.PI + .3; } }
@@ -1060,7 +1060,7 @@ function buildMech(o = {}) {
     v = V(knee[i], 0, .4); box(1.3 * LW, 2.5, 1.35 * LW, FD, 0, -1.3, -.1, v);
     if (T === 'siege' || ST.ft === 'tread') box(1.5 * LW, 2.2, .4, TR, 0, -1.3, .7 * LW, v);
     v = V(ankle[i], 0, .35);
-    const FT = ST.ft;
+    const FT = ST.ft, legC = Array.isArray(legCs) ? legCs[i] : legCs;
     if (FT === 'boot') { box(1.8, .8, 2.9, FD, 0, .1, .4, v); box(1.6, .35, .8, legC, 0, .4, 1.6, v); }
     else if (FT === 'talon') { box(1, .5, 1.2, FD, 0, 0, 0, v); for (let k = -1; k <= 1; k++) { const t = box(.3, .3, 1.8, FD, k * .45, -.05, .9, v); t.rotation.y = -k * .3; mesh(CONE, 0xd8c8a0, .12, .5, .12, k * .75, -.05, 1.85, v).rotation.x = H; } box(.3, .3, 1, FD, 0, -.05, -.7, v); }
     else if (FT === 'tread') { box(1.7, .9, 3.2, 0x2a2622, 0, .2, .3, v); for (const z of [-.9, .3, 1.5]) cyl(.4, 1.75, 0x4a4440, 0, .2, z, v).rotation.z = H; }
@@ -3755,6 +3755,7 @@ function doSpecial(B) {
 
 function robotSpecial(B) {
   P.special = 0;
+  if (B.spK === 'beam') return comboSpecial('beam');
   if (B.spK === 'sonar') {
     empBlast(P.x, P.z, 55); let n = 0;
     for (const f of foes) if (f.alive && Math.hypot(f.x - P.x, f.z - P.z) < 55 + (f.r || 1)) { hurt(f, 140 * P.dmgMul, true); n++; }
@@ -5045,17 +5046,25 @@ function updateHeli(dt) {
 // The squad drives in, every member folds into vehicle form, the vehicles lock on as limbs and the
 // player becomes the torso, then Concord stands up.
 const CONCORD_T = 60, CA = 5.4, _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cv2 = new THREE.Vector3();
-function startConcord() {
+function startConcord(limbs) {
   if (!P || !P.alive || !ms || ms.ended || game.state !== 'play') return;
   if (!ms.concordOK) { toast('Concord is not possible here yet'); return; }
   if (P.concordT) return;
   if (P.concord < 1) { toast(`Concord charging: ${Math.round(P.concord * 100)}%`); sfx('click'); return; }
   if (P.tfDir || P.hfDir || P.form === 'heli' || P.py > 1) { toast(P.bot.flier ? 'Land first (T), then combine' : 'Stand on solid ground to combine'); return; }
+  if (!limbs) { openConcordPick(); return; }
   P.concord = 0; P.concordT = -CA; P.shield = false; P.punchT = 0; P.vx = P.vz = 0;
   P.ca = { t: 0, tf0: P.form === 'robot' ? 1 : 0, locked: 0 };
   P.solo = { model: P.model, bot: P.bot, botSpec: P.botSpec };
   // Concord is built now, hidden, so the limbs know where to go
-  const cm = buildMech({ kind: 'concord', color: 0x5b6638, armC: 0x3f6e8c, legC: 0xb8322a, eye: 0xfff0c0, stripe: 0xe0a030 });
+  const LC = k => CARS[k].color, tk = P.kind;
+  const cm = buildMech({ kind: 'concord', color: CARS[tk] ? CARS[tk].color : 0x5b6638, armC: limbs.arms.map(LC), legC: limbs.legs.map(LC), eye: (BOT[tk] && BOT[tk].eye) || 0xfff0c0, stripe: 0xe0a030 });
+  for (let i = 0; i < 2; i++) { limbDeco(cm.mech, limbs.arms[i], i, true); limbDeco(cm.mech, limbs.legs[i], i, false); }
+  { const R2 = cm.mech, tc = CARS[tk] ? CARS[tk].color : 0x5b6638, ttr = (RSTY[tk] && RSTY[tk].tr) ?? 0xe0a030, te = (BOT[tk] && BOT[tk].eye) || 0xfff0c0, v = new THREE.Group(); R2.waist.add(v); R2.vis.push({ v, w0: .55, w1: 1, f: 1 });
+    box(3.8, 2.3, .35, tc, 0, 2.35, 2.05, v); box(3.9, .3, .4, ttr, 0, 3.4, 2.05, v); for (const sd of [-1, 1]) { const w = box(1.5, .3, .4, ttr, sd * 1.1, 1.45, 2.05, v); w.rotation.z = sd * .35; }
+    const em = mesh(SPH, MB(te), .55, .55, .2, 0, 2.4, 2.25, v); em.userData.noFlash = true; em.castShadow = false; }
+  cm.meshes = collectMeshes(cm.g);
+  P.ca.limbs = limbs; P.ca.st = concordStats(limbs, P.bot);
   poseMech(cm.mech, { t: 0 }); blendMech(cm.mech, 1); cm.g.position.set(P.x, 0, P.z); cm.g.rotation.y = P.h; cm.g.visible = false; dyn.add(cm.g);
   cm.g.updateMatrixWorld(true); P.cm = cm;
   const C = cm.mech, mid = (a, b, k) => { a.getWorldPosition(_cv); b.getWorldPosition(_cv2); return _cv.clone().lerp(_cv2, k); };
@@ -5066,7 +5075,7 @@ function startConcord() {
     { p: mid(C.armU[0], C.armF[0], .9), q: down, s: 1.7 }, { p: mid(C.armU[1], C.armF[1], .9), q: down, s: 1.7 },
   ];
   C.waist.getWorldPosition(_cv); P.ca.torso = { p: _cv.clone().add(new THREE.Vector3(0, -2, 0)), q: up, s: 2.2 };
-  const pool = ['rig', 'pickup', 'muscle', 'buggy', 'rook'].filter(k => k !== P.kind).slice(0, 4);
+  const pool = [limbs.legs[0], limbs.legs[1], limbs.arms[0], limbs.arms[1]];
   P.squad = pool.map((k, i) => {
     const a = P.h + Math.PI + (i - 1.5) * .9, model = buildMech({ kind: k, color: CARS[k].color });
     poseMech(model.mech, { t: 0 }); blendMech(model.mech, 1);
@@ -5074,7 +5083,147 @@ function startConcord() {
     model.g.position.set(x, 0, z); model.g.rotation.y = Math.atan2(P.x - x, P.z - z); dyn.add(model.g);
     return { model, x0: x, z0: z, rx, rz, h: model.g.rotation.y, slot: slots[i], d: i * .12, ph: rand(0, 3), done: false };
   });
-  banner('Concord', 'The squad combines'); sfx('transform'); sfx('alarm'); hudForm();
+  banner(concordName(), 'The squad combines'); sfx('transform'); sfx('alarm'); hudForm();
+}
+// ---------- Concord builder: pick which four squad members become the limbs ----------
+const CC_DEFAULT = { arms: ['muscle', 'buggy'], legs: ['rig', 'pickup'] };
+const concordName = () => (save.concordName || '').trim() || 'Concord';
+const ccAvail = () => Object.keys(CARS).filter(k => !(k === 'rook' && typeof rookLocked === 'function' && rookLocked()));
+const ccHex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
+const FLY_K = k => !!(BOT[k] && (BOT[k].flier || BOT[k].heli));
+function concordStats(L, torsoBot) {
+  const B0 = BOT.concord, limbs = [...L.arms, ...L.legs];
+  // arms bring their guns: each arm's main weapon, then each arm's second weapon
+  const weps = [];
+  for (const j of [0, 1, 2, 3]) for (const a of L.arms) { const w = (LOADOUT[a] || LOADOUT.muscle)[j]; if (w && !weps.includes(w) && weps.length < 4) weps.push(w); }
+  // legs set the pace; flying legs add jet and jump
+  const spd = (CARS[L.legs[0]].spd + CARS[L.legs[1]].spd) / 2, mv = clamp(spd / 34, .75, 1.45), fl = L.legs.filter(FLY_K).length;
+  // tougher parts, tougher giant (lower armour number = takes less damage)
+  const ar = limbs.reduce((a, k) => a + CARS[k].armor, 0) / 4, am = clamp(ar / .85, .7, 1.3);
+  const tb = torsoBot || {}, beam = !!tb.beam;
+  const bot = { ...B0, name: concordName(), as: concordName(), walk: B0.walk * mv, sprint: B0.sprint * mv, dash: B0.dash * mv, jump: B0.jump * (1 + fl * .18), jet: B0.jet * (1 + fl * .25), armor: B0.armor * am,
+    sp: beam ? 'Annihilation beam' : tb.sp || B0.sp, spK: beam ? 'beam' : tb.spK || B0.spK, flier: false, heli: false, beam: false };
+  return { weps, bot, spd: mv, armor: 2 - am, fl };
+}
+// each limb wears its character's colours and signature parts
+function limbDeco(R, k, i, arm) {
+  const H = Math.PI / 2, sd = i ? 1 : -1, c = CARS[k].color, st = RSTY[k] || {}, tr = st.tr ?? 0x2a2622, B = BOT[k] || {}, eye = B.eye || 0x8ae0ff;
+  const robo = (bone, f) => { const v = new THREE.Group(); bone.add(v); f(v); R.vis.push({ v, w0: .55, w1: 1, f: 1 }); };
+  const gl = m => { m.userData.noFlash = true; m.castShadow = false; return m; };
+  const wheel = (v, x, y, z) => { cyl(.75, .55, 0x1b1816, x, y, z, v).rotation.z = H; cyl(.4, .6, 0x8a8580, x, y, z, v).rotation.z = H; };
+  const BEAST = ['thresh', 'bastion', 'ripjaw', 'stormtail', 'skyrend', 'pyrecrest'].includes(k);
+  if (arm) {
+    robo(R.armU[i], v => { box(1.4, 1.9, 1.4, c, 0, -1.1, 0, v); box(1.46, .26, 1.46, tr, 0, -.25, 0, v); });
+    robo(R.armF[i], v => {
+      box(1.6, 1.5, 1.6, c, 0, -.95, 0, v); box(.22, 1.3, 1.5, tr, sd * .82, -.95, 0, v);
+      if (k === 'malgrave') { cyl(.55, 2.8, 0x3a3842, 0, -2.4, .55, v); for (const y of [-1.6, -2.6]) cyl(.62, .18, 0x7a3ae0, 0, y, .55, v); gl(cyl(.4, .14, MB(0xb070ff), 0, -3.82, .55, v)); }
+      else if (k === 'gyro') { const g = new THREE.Group(); g.position.set(0, -3.3, 0); v.add(g); cyl(.35, .3, 0x2a2622, 0, 0, 0, g); for (let j = 0; j < 3; j++) { const pv = new THREE.Group(); pv.rotation.y = j * TAU / 3; g.add(pv); box(4.6, .1, .5, 0x2a2622, 2.3, 0, 0, pv); box(.5, .12, .52, 0xf2b632, 4.4, 0, 0, pv); } R.gyro = g; }
+      else if (k === 'quarry') { const dg = new THREE.Group(); dg.position.set(0, -2.9, 0); dg.rotation.x = H; v.add(dg); const sg = new THREE.Group(); dg.add(sg); mesh(CONE, 0xd8a020, .8, 2.6, .8, 0, 0, 1.3, sg).rotation.x = H; for (let j = 0; j < 3; j++) { const f = box(.12, .3, 2, 0x5a5040, 0, 0, 1, sg); f.rotation.z = j * TAU / 3; f.position.x = Math.cos(j * TAU / 3) * .5; f.position.y = Math.sin(j * TAU / 3) * .5; } R.drill = sg; }
+      else if (k === 'vesper') gl(box(.14, 4, .55, MB(0xc070ff), 0, -4.4, .25, v));
+      else if (k === 'haulgrim') { box(.35, 1.5, .35, 0x3a3630, 0, -3.6, 0, v); box(.35, .35, 1.1, 0x3a3630, 0, -4.3, .4, v); box(.35, .8, .35, 0x3a3630, 0, -3.95, .9, v); }
+      else if (k === 'torrent') { cyl(.36, 4, 0x3a4228, sd * .95, -2.2, .2, v); box(.9, .9, .9, 0x4d5a36, sd * .95, -.4, .2, v); }
+      else if (k === 'mender') { box(.12, .9, .3, 0xc02020, sd * .85, -1, 0, v); box(.12, .3, .9, 0xc02020, sd * .85, -1, 0, v); gl(box(1.2, .14, 1.2, MB(0x7aff9a), 0, -1.75, 0, v)); }
+      else if (k === 'kestrel' || k === 'nightglass') { const f = box(.14, 1.8, 2, c, sd * .95, -1.2, -.3, v); f.rotation.x = .3; cyl(.22, 1.8, 0xd8d0c0, sd * .5, -1.2, .95, v); gl(box(.3, .1, .3, MB(k === 'kestrel' ? 0xd8602a : 0xff2a40), sd * .5, -2.1, .95, v)); }
+      else if (k === 'skyrend' || k === 'pyrecrest') { for (let j = 0; j < 3; j++) { const f = box(.12, 2.4 - j * .4, .9, j % 2 ? tr : c, sd * (.85 + j * .12), -1.3, -.6 - j * .3, v); f.rotation.x = .5; } }
+      else if (k === 'brinehull') { cyl(.42, 2.6, 0x2a4a5a, sd * .5, -2, .7, v); gl(cyl(.3, .1, MB(0x60e0ff), sd * .5, -3.3, .7, v)); }
+      else if (k === 'vaultline') { box(2.1, 1.5, 2.1, c, 0, -3, 0, v); box(2.15, .3, 2.15, 0xd8a838, 0, -2.5, 0, v); box(2.15, .3, 2.15, 0xd8a838, 0, -3.4, 0, v); }
+      else if (k === 'rook') { box(.9, 1.4, 1.1, 0x4a4a52, sd * .95, -1.2, .2, v); for (const x of [-.2, .2]) cyl(.12, 1.6, 0x24222c, sd * .95 + x, -2.4, .4, v); }
+      else if (k === 'rig') { const pl = box(.3, 3, 2.2, c, sd * 1, -1.6, .2, v); for (let j = 0; j < 3; j++) mesh(CONE, 0xb8b0a0, .14, .7, .14, sd * 1.3, -.7 - j * .9, .9, v).rotation.z = -sd * H; }
+      else if (k === 'pickup') box(1.9, 1.4, 1.8, c, 0, -2.9, 0, v);
+      else if (k === 'buggy') { for (const z of [-.7, .7]) cyl(.08, 2.4, 0x2a2622, sd * .9, -1.2, z, v); wheel(v, sd * 1.15, -1.1, 0); }
+      else if (BEAST) {
+        box(1.4, 1.1, 1.9, c, 0, -3.2, .3, v); box(1.2, .4, 1.6, tr, 0, -3.8, .5, v);
+        for (let j = 0; j < 3; j++) for (const s2 of [-1, 1]) mesh(CONE, 0xd8c8a0, .08, .35, .08, s2 * .45, -3.65, -.2 + j * .5, v).rotation.x = Math.PI;
+        for (const s2 of [-1, 1]) gl(box(.2, .16, .16, MB(eye), s2 * .5, -2.9, 1.2, v));
+        if (k === 'bastion') for (const s2 of [-1, 1]) mesh(CONE, 0xd8c8a0, .18, 1.2, .18, s2 * .5, -2.5, 1, v).rotation.x = 1;
+      }
+      else wheel(v, sd * 1.05, -1.1, 0);
+    });
+  } else {
+    robo(R.hip[i], v => { box(1.6, 2.1, 1.65, c, 0, -1.3, .05, v); box(1.66, .26, 1.7, tr, 0, -.3, .05, v); });
+    robo(R.knee[i], v => {
+      box(1.65, 2.3, 1.55, c, 0, -1.25, .15, v); box(1.7, .3, 1.6, tr, 0, -.3, .15, v);
+      if (k === 'torrent' || k === 'quarry') { box(1.8, 2.5, .55, 0x2a2622, 0, -1.3, .95, v); for (const y of [-.4, -1.3, -2.2]) cyl(.32, 1.85, 0x4a4440, 0, y, .95, v).rotation.z = H; }
+      else if (k === 'vaultline') { for (const y of [-.7, -1.9]) { cyl(.8, .4, 0x2a2622, sd * .95, y, 0, v).rotation.z = H; cyl(.35, .45, 0xd8a838, sd * .95, y, 0, v).rotation.z = H; } }
+      else if (k === 'stormtail' || k === 'brinehull') { const f = box(.14, 2.2, 1.6, k === 'stormtail' ? 0x60a0c0 : 0x3a4a56, 0, -1.2, -1, v); f.rotation.x = -.3; }
+      else if (FLY_K(k) || BEAST) { const f = box(.14, 1.8, 1.4, tr, sd * .9, -1.1, -.6, v); f.rotation.x = -.35; }
+      else { wheel(v, sd * 1.05, -.7, -.2); wheel(v, sd * 1.05, -2, -.2); }
+    });
+    robo(R.ankle[i], v => {
+      if (BEAST) for (let j = -1; j <= 1; j++) { const t = box(.32, .32, 1.6, c, j * .5, 0, 1.4, v); t.rotation.y = -j * .3; mesh(CONE, 0xd8c8a0, .13, .55, .13, j * .78, 0, 2.3, v).rotation.x = H; }
+      else if (FLY_K(k)) { box(1.4, .5, 1, c, 0, .3, -.9, v); gl(cyl(.5, .12, MB(k === 'malgrave' ? 0xb070ff : 0xffa040), 0, .1, -1.45, v)).rotation.x = H; }
+      else box(1.7, .3, .9, c, 0, .5, 1.6, v);
+    });
+  }
+}
+// the anatomy screen: the game pauses while you choose
+function openConcordPick() {
+  const av = ccAvail(), sv = save.concordLimbs || CC_DEFAULT;
+  const L = { arms: sv.arms.map(k => av.includes(k) ? k : 'muscle'), legs: sv.legs.map(k => av.includes(k) ? k : 'rig') };
+  game.state = 'cpick'; mouseDown = false; dropLock(); document.body.classList.remove('playing'); if (AU.flame) AU.flame.gain.value = 0; if (AU.eng) AU.eng.g.gain.value = 0;
+  if (!document.getElementById('ccstyle')) {
+    const st = document.createElement('style'); st.id = 'ccstyle';
+    st.textContent = `#ccpick{position:fixed;inset:0;z-index:60;background:rgba(10,8,7,.82);display:flex;align-items:center;justify-content:center;font-family:inherit;color:#f1e3c8}
+#ccpick .ccb{background:#16110e;border:2px solid #45372c;max-width:980px;width:94vw;max-height:94vh;overflow:auto;padding:18px 22px;display:grid;grid-template-columns:300px 1fr;gap:18px}
+#ccpick h2{grid-column:1/-1;font:400 30px 'Black Ops One',sans-serif;color:#f2b632;display:flex;align-items:center;gap:12px;margin:0}
+#ccpick h2 input{font:inherit;color:#f2b632;background:transparent;border:0;border-bottom:2px dashed #5a4a3a;width:280px;outline:none}#ccpick h2 input:focus{border-bottom-color:#f2b632}
+#ccpick h2 small{font:13px system-ui;color:#a89880}
+#ccpick svg .lb{cursor:pointer}#ccpick svg .lb:hover rect{stroke:#ffd77a}
+#ccpick .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;align-content:start}
+#ccpick .grid button{display:flex;gap:8px;align-items:flex-start;text-align:left;background:#1f1814;border:2px solid #3a2e25;color:#f1e3c8;padding:7px 8px;cursor:pointer;font:13px system-ui}
+#ccpick .grid button:hover{border-color:#f2b632}#ccpick .grid button.on{border-color:#f2b632;background:#2a2017}
+#ccpick .grid i{width:16px;height:16px;flex:none;border:1px solid #000;margin-top:2px}#ccpick .grid b{display:block;font-size:14px}#ccpick .grid span{color:#a89880;font-size:11.5px}
+#ccpick .slot{font:600 15px system-ui;margin-bottom:8px;color:#f2b632}
+#ccpick .sum{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 22px;font:13.5px system-ui;color:#d8c8b0;border-top:1px solid #3a2e25;padding-top:12px}#ccpick .sum b{color:#f2b632}
+#ccpick .act{grid-column:1/-1;display:flex;gap:10px;justify-content:flex-end}`;
+    document.head.appendChild(st);
+  }
+  const box2 = document.createElement('div'); box2.id = 'ccpick'; document.body.appendChild(box2);
+  const SL = [['arms', 0, 'Right arm'], ['arms', 1, 'Left arm'], ['legs', 0, 'Right leg'], ['legs', 1, 'Left leg']];
+  let cur = 0;
+  const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
+  const hint = (k, arm) => arm ? (LOADOUT[k] || []).slice(0, 2).map(w => WP[w] ? WP[w].name : w).join(' · ') : `Speed ${dots(CARS[k].stats[0])}${FLY_K(k) ? ' · jets' : ''}${CARS[k].beast ? ' · claws' : ''}`;
+  const draw = () => {
+    const S = SL[cur], arm = S[0] === 'arms', tc = CARS[P.kind], CS = concordStats(L, P.bot);
+    // the body diagram, facing you: its right side is on your left
+    const lim = (si, x, y, w, h) => { const [g, j, nm] = SL[si], k = L[g][j], on = si === cur;
+      return `<g class="lb" data-sl="${si}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${ccHex(CARS[k].color)}" stroke="${on ? '#f2b632' : '#1a1512'}" stroke-width="${on ? 5 : 2}"/>
+      <text x="${x + w / 2}" y="${y + h / 2}" transform="rotate(-90 ${x + w / 2} ${y + h / 2})" text-anchor="middle" dominant-baseline="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="14" font-weight="700">${CARS[k].name}</text>
+      <text x="${x + w / 2}" y="${y + h + 14}" text-anchor="middle" fill="${on ? '#f2b632' : '#a89880'}" font-size="11">${nm}</text></g>`; };
+    box2.innerHTML = `<div class="ccb">
+      <h2><input id="ccname" maxlength="24" value="${concordName()}" title="Click to rename your combiner"><small>Click a limb, then pick who fills it. Enter combines, Esc cancels.</small></h2>
+      <div><svg viewBox="0 0 300 430" width="300" height="430">
+        <rect x="118" y="6" width="64" height="54" rx="10" fill="${ccHex(tc.color)}" stroke="#1a1512" stroke-width="2"/>
+        <rect x="136" y="26" width="28" height="7" fill="#fff0c0"/>
+        <rect x="88" y="64" width="124" height="148" rx="14" fill="${ccHex(tc.color)}" stroke="#1a1512" stroke-width="2"/>
+        <text x="150" y="128" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke" font-size="16" font-weight="700">${tc.name}</text>
+        <text x="150" y="150" text-anchor="middle" fill="#f1e3c8" font-size="11">head + torso: you</text>
+        ${lim(0, 30, 66, 50, 166)}${lim(1, 220, 66, 50, 166)}${lim(2, 92, 218, 52, 190)}${lim(3, 156, 218, 52, 190)}
+      </svg></div>
+      <div><div class="slot">${SL[cur][2]}: pick a squad member${arm ? ' (arms bring their guns)' : ' (legs set speed and jump)'}</div>
+        <div class="grid">${av.map(k => `<button data-ck="${k}" class="${L[S[0]][S[1]] === k ? 'on' : ''}"><i style="background:${ccHex(CARS[k].color)}"></i><div><b>${CARS[k].name}</b><span>${hint(k, arm)}</span></div></button>`).join('')}</div></div>
+      <div class="sum"><span>Weapons: <b>${CS.weps.map(w => WP[w].name).join(', ')}</b></span><span>Speed: <b>${Math.round(CS.spd * 100)}%</b></span><span>Armour: <b>${Math.round(CS.armor * 100)}%</b></span>${CS.fl ? `<span>Jets: <b>+${CS.fl * 25}%</b></span>` : ''}<span>Special (G): <b>${CS.bot.sp}</b></span></div>
+      <div class="act"><button class="btn" data-cc="rand">Random squad</button><button class="btn" data-cc="cancel">Cancel</button><button class="btn" data-cc="go">Combine</button></div></div>`;
+    const ni = box2.querySelector('#ccname');
+    ni.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' || e.key === 'Escape') ni.blur(); });
+    ni.addEventListener('change', () => { save.concordName = ni.value.replace(/[<>"]/g, '').trim(); if (save.concordName === 'Concord') save.concordName = ''; persist(); draw(); });
+  };
+  const close = go => {
+    window.removeEventListener('keydown', onKey, true); box2.remove();
+    save.concordLimbs = { arms: [...L.arms], legs: [...L.legs] }; persist();
+    game.state = 'play'; document.body.classList.add('playing'); last = performance.now(); wantLock();
+    if (go) startConcord({ arms: [...L.arms], legs: [...L.legs] });
+  };
+  const onKey = e => { if (game.state !== 'cpick' || e.target.id === 'ccname') return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); } else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); close(true); } };
+  window.addEventListener('keydown', onKey, true);
+  box2.addEventListener('click', e => {
+    const sl = e.target.closest('[data-sl]'); if (sl) { cur = +sl.dataset.sl; sfx('click'); draw(); return; }
+    const ck = e.target.closest('[data-ck]'); if (ck) { const S = SL[cur]; L[S[0]][S[1]] = ck.dataset.ck; cur = (cur + 1) % 4; sfx('clank'); draw(); return; }
+    const a = e.target.closest('[data-cc]'); if (!a) return;
+    if (a.dataset.cc === 'rand') { for (const S of SL) L[S[0]][S[1]] = pick(av); sfx('transform'); draw(); }
+    else close(a.dataset.cc === 'go');
+  });
+  draw();
 }
 function placePiece(g, x, z, h, slot, u, arc) {
   _cq.setFromEuler(_ce.set(0, h, 0));
@@ -5127,7 +5276,8 @@ function tickConcord(dt) {
       for (const s of P.squad) dyn.remove(s.model.g);
       P.squad = null; pm.g.visible = true; dyn.remove(pm.g);
       const cm = P.cm; P.cm = null; cm.g.scale.setScalar(1);
-      P.model = cm; P.bot = BOT.concord; P.botSpec = { name: 'Concord', hp: P.max, mass: BOT.concord.mass, armor: BOT.concord.armor * P.carSpec.armor };
+      const CS = A.st; P.model = cm; P.bot = CS.bot; P.botSpec = { name: CS.bot.name, hp: P.max, mass: CS.bot.mass, armor: CS.bot.armor * P.carSpec.armor };
+      P.cWeps = CS.weps; P.weapon = 0; hudWeapons();
       P.tf = 1; P.tfDir = 0; P.py = 0; P.vy = 0; setForm('robot'); P.concordT = CONCORD_T; P.hp = Math.min(P.max, P.hp + P.max * .35); P.special = 1;
       shockwave(P.x, P.z, 26, 180, true, true); game.shake = 2;
       const spl = document.querySelector('#spwrap span'); if (spl) spl.innerHTML = `${P.bot.sp} <b>G</b>`;
@@ -5143,11 +5293,11 @@ function endConcord(quiet) {
   if (P.squad) { for (const s of P.squad) dyn.remove(s.model.g); P.squad = null; }
   if (P.cm) { dyn.remove(P.cm.g); P.cm = null; }
   if (P.model !== P.solo.model) dyn.remove(P.model.g);
-  P.model = P.solo.model; P.bot = P.solo.bot; P.botSpec = P.solo.botSpec; P.solo = null;
+  P.model = P.solo.model; P.bot = P.solo.bot; P.botSpec = P.solo.botSpec; P.solo = null; P.cWeps = null; P.weapon = 0; P.beamT = 0;
   dyn.remove(P.model.g); P.model.g.visible = true; P.model.g.scale.setScalar(1); P.model.g.rotation.set(0, P.h, 0); P.model.g.position.set(P.x, 0, P.z); dyn.add(P.model.g);
   P.concordT = 0; P.tf = 1; P.py = 0; P.vy = 0; setForm('robot'); P.model.mech.lastTf = -1; poseMech(P.model.mech, { t: 0 }); blendMech(P.model.mech, 1);
   for (let i = 0; i < 12; i++) smokeP(P.x + rand(-6, 6), rand(2, 16), P.z + rand(-6, 6), 1, false, 1.6);
-  sfx('transform'); if (!quiet) banner('Concord breaks apart', 'It recharges on its own in 40 seconds');
+  hudWeapons(); sfx('transform'); if (!quiet) banner(concordName() + ' breaks apart', 'It recharges on its own in 40 seconds');
   const spl = document.querySelector('#spwrap span'); if (spl) spl.innerHTML = `${P.bot.sp} <b>G</b>`;
   hudForm();
 }
@@ -6136,14 +6286,16 @@ function updateTrain(dt) {
 // purple annihilation beam: one-shots everything it touches and passes through buildings and terrain
 const BEAM = { core: null, glow: null };
 function beamTick(dt) {
-  const on = P.beamT > 0 && P.alive && P.form === 'car' && P.alt && !P.tfDir;
+  const on = P.beamT > 0 && P.alive && ((P.form === 'car' && P.alt) || P.concordT > 0) && !P.tfDir;
   if (!BEAM.core) {
     const mk = (r, c, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.visible = false; m.userData.noFlash = true; scene.add(m); return m; };
     BEAM.core = mk(.9, 0xe8c8ff, .95); BEAM.glow = mk(2.6, 0x8a2aff, .45); BEAM.halo = mk(4.6, 0x5a10d0, .18);
   }
-  if (!on) { if (BEAM.core.visible) { BEAM.core.visible = BEAM.glow.visible = BEAM.halo.visible = false; } if (!(P.beamT > 0) || !P.alive || !P.alt) P.beamT = 0; return; }
+  if (!on) { if (BEAM.core.visible) { BEAM.core.visible = BEAM.glow.visible = BEAM.halo.visible = false; } P.beamT = 0; return; }
   P.beamT -= dt; P.podT = Math.max(P.podT, .3);
-  const mz = P.model.tur && P.model.tur.muzzle; if (mz) mz.getWorldPosition(tmpV); else tmpV.set(P.x, P.py + 2, P.z);
+  const mz = P.model.tur && P.model.tur.muzzle;
+  if (P.concordT > 0 && P.model.mech) { P.model.mech.waist.getWorldPosition(tmpV); tmpV.y += 5; tmpV.x += Math.sin(P.h) * 4; tmpV.z += Math.cos(P.h) * 4; }
+  else if (mz) mz.getWorldPosition(tmpV); else tmpV.set(P.x, P.py + 2, P.z);
   const o = tmpV.clone(), d = new THREE.Vector3(aim.x - o.x, aim.y - o.y, aim.z - o.z); if (d.lengthSq() < 1) d.set(Math.sin(P.h), 0, Math.cos(P.h)); d.normalize();
   const L = 520, mid = o.clone().addScaledVector(d, L / 2), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   const pulse = 1 + .18 * Math.sin(ms.t * 40), fade = Math.min(1, P.beamT / .35, (2.4 - P.beamT) / .15 + .2);
