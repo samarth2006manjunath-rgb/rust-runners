@@ -321,6 +321,13 @@ const GLBK = {
       tail: [['Bip001_R_Thigh_011', 'Bip001_L_Thigh_02'], ['Bip001_R_Calf_012', 'Bip001_L_Calf_03'], ['Bip001_R_Foot_013', 'Bip001_L_Foot_04'], ['Bip001_R_Toe0_014', 'Bip001_L_Toe0_05']],
       neck: 'Bone_Neck_001_064', head: 'Bone_Head_067', jaw: 'Bone_Mouth_068', arms: ['Bone_WHand_L_01_071', 'Bone_WHand_R_01_076'] } },
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
+  cinderhorn: { file: 'slag.glb', solo: true, beastSp: 'horn', sc: 6.8, metal: .15, lift: 1.45, glow: .15, hideRe: /Symbol/, clip: 'transform_r',
+    feet: { r: ['Bip001_R_Toe0_019', 'Bip001_L_Toe0_06'], b: ['Bip001_L_Hand_037', 'Bip001_R_Hand_055', 'Foot03_L_014', 'Foot03_R_027'] }, mouth: 'dummy_attack_mouse_090', mo: 1, gunR: 'dummy_attack_long_01_058',
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .8, square: [.78, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
+    // beast: robot arms are the front legs, an outer chain off the robot calves the hind legs; [hip, knee, foot, phase]
+    quad: { chest: 'Bip001_Spine1_029', head: 'Head_01_085', jaw: 'Mouse_089', tail: ['Tail_01_075', 'Tail_02_076', 'Tail_03_077', 'Tail_04_00'],
+      legs: [['Leg03_R_024', 'Leg04_R_025', 'Leg05_R_026', 0], ['Bip001_L_UpperArm_034', 'Bip001_L_Forearm_035', 'Bip001_L_Hand_037', Math.PI * .5],
+        ['Leg03_L_011', 'Leg04_L_012', 'Leg05_L_013', Math.PI], ['Bip001_R_UpperArm_052', 'Bip001_R_Forearm_053', 'Bip001_R_Hand_055', Math.PI * 1.5]] } },
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
   nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, metal: .15, lift: 1.45, glow: .28, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' } },
@@ -428,6 +435,7 @@ const GLB_ROBOT = {
   thresh: { pelvis: 'Bip001_Pelvis_00', chest: 'Bip001_Spine1_020', neck: 'Bip001_Neck_021', head: 'Bip001_Head_022', th: ['Bip001_R_Thigh_011', 'Bip001_L_Thigh_02'], kn: ['Bip001_R_Calf_012', 'Bip001_L_Calf_03'], ft: ['Bip001_R_Foot_013', 'Bip001_L_Foot_04'], sh: ['Bip001_R_Clavicle_044', 'Bip001_L_Clavicle_024'], ua: ['Bip001_R_UpperArm_045', 'Bip001_L_UpperArm_025'], fa: ['Bip001_R_Forearm_046', 'Bip001_L_Forearm_026'], wr: ['Bip001_R_Hand_047', 'Bip001_L_Hand_027'] },
   nightglass: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_064', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_065', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_066', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_00', 'Bip001_L_Hand_036'] },
   bastion: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_032', neck: 'Bip001_Neck_033', head: 'Bip001_Head_034', th: ['Bip001_R_Thigh_018', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_019', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_020', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_053', 'Bip001_L_Clavicle_036'], ua: ['Bip001_R_UpperArm_054', 'Bip001_L_UpperArm_037'], fa: ['Bip001_R_Forearm_055', 'Bip001_L_Forearm_038'], wr: ['Bip001_R_Hand_056', 'Bip001_L_Hand_039'] },
+  cinderhorn: { pelvis: 'Bip001_Pelvis_01', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_016', 'Bip001_L_Thigh_03'], kn: ['Bip001_R_Calf_017', 'Bip001_L_Calf_04'], ft: ['Bip001_R_Foot_018', 'Bip001_L_Foot_05'], sh: ['Bip001_R_Clavicle_051', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_052', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_053', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_055', 'Bip001_L_Hand_037'] },
 };
 function gaitGLB(R, tf) {
   const s = R.glbS || {}, t = s.t || 0;
@@ -457,7 +465,7 @@ function gaitGLB(R, tf) {
       glbRot(R, M.head, GX, -(s.pitch || 0) * .25 * W.aim * kr);
     } else glbRobotGait(R, s, kr, GLB_ROBOT[R.glbK]);
   }
-  if (kb > 0) (R.glbC.jet ? glbJetPose : R.glbK === 'bastion' ? glbStegoGait : glbRexGait)(R, s, kb, dt, turn);
+  if (kb > 0) (R.glbC.jet ? glbJetPose : R.glbC.quad ? glbQuadGait : R.glbK === 'bastion' ? glbStegoGait : glbRexGait)(R, s, kb, dt, turn);
 }
 function glbRobotGait(R, s, kr, M) {
   const A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
@@ -542,6 +550,30 @@ function glbRexGait(R, s, kb, dt, turn) {
     glbRot(R, X.jaw, GX, Math.min(1.15, jaw) * kb);
     glbRot(R, X.arms[0], GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, X.arms[1], GX, Math.sin(t * 2.1 + 1) * .12 * kb);
   }
+}
+// a four-legged beast from config: legs swing in a lateral-sequence walk (each leg [hip, knee, foot, phase]), a tail wave
+// that trails on turns, and a head that bobs, gores and opens its jaw to breathe
+function glbQuadGait(R, s, kb, dt, turn) {
+  const Q = R.glbC.quad, A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
+  const ease = (k, v, rate) => (R[k] = (R[k] || 0) + (v - (R[k] || 0)) * (1 - Math.exp(-dt * rate)));
+  const fi = ease('glbFi', s.fire || 0, 14), sg = ease('glbSg', s.siege || 0, 4), chg = ease('glbCh', s.ram || 0, 6), bite = s.bite || 0;
+  const breathe = Math.sin(t * 1.6) * .02;
+  glbRot(R, Q.chest, GX, (Math.sin(ph * 2) * A * .04 + breathe + chg * .12 - sg * .05) * kb);
+  glbRot(R, Q.chest, GZ, Math.sin(ph) * A * .05 * kb);
+  for (const [hip, knee, foot, off] of Q.legs) {
+    const p = ph + off, sw = Math.sin(p) * A * .5, lift = Math.max(0, Math.cos(p)) * A * .75;
+    glbSwing(R, hip, knee, (sw - sg * .08) * kb);
+    glbSwing(R, knee, foot, -lift * kb);
+  }
+  const tl = R.glbTail || (R.glbTail = Q.tail.map(() => 0));
+  let lead = clamp(-turn * .16, -.5, .5);
+  for (let k = 0; k < Q.tail.length; k++) { tl[k] += (lead - tl[k]) * (1 - Math.exp(-dt * (5 - k * .8))); lead = tl[k]; }
+  const wph = t * 1.6 + ph * .5, amp = .05 + A * .08;
+  Q.tail.forEach((n, k) => { glbRot(R, n, GY, (Math.sin(wph - k * .8) * amp * (1 + k * .3) + tl[k] * (.6 + k * .2)) * kb); glbRot(R, n, GX, Math.sin(ph * 2 - k * .6) * A * .04 * kb); });
+  // head low and forward on a charge, tossed up on a gore
+  glbRot(R, Q.head, GX, (-Math.sin(ph * 2) * A * .06 - breathe + chg * .3 - bite * .45 + sg * .1) * kb);
+  glbRot(R, Q.head, GY, Math.sin(wph * .5) * .05 * kb);
+  if (Q.jaw) glbRot(R, Q.jaw, GX, Math.min(.9, .03 + bite * .5 + fi * .7 + chg * .3) * kb);
 }
 // Bastion's beast: four legs in a lateral-sequence walk, twin-chain spiked tail, head on a short neck
 const STG = {
@@ -910,7 +942,7 @@ const CARS = {
   pickup: { name: 'Pickup truck', desc: 'Tough workhorse with a heavy gun in the bed. Grips hard. Stands up as the Hauler.', hp: 330, spd: 34, acc: 26, turn: 2.15, grip: 7.5, mass: 1.7, armor: .85, color: 0x3f6e8c, stats: [3, 3, 3, 3] },
   buggy: { name: 'Dune buggy', desc: 'Feather-light and twitchy. Outruns everything, survives nothing. Stands up as the Skitter.', hp: 160, spd: 47, acc: 44, turn: 3.1, grip: 4.2, mass: .8, armor: 1.15, color: 0xe0a030, stats: [5, 5, 1, 1] },
   rig: { name: 'Armored rig', desc: 'A rolling bunker with a spiked plow. Slow to turn, flattens what it hits. Stands up as the Bulwark.', hp: 560, spd: 26, acc: 17, turn: 1.55, grip: 9, mass: 3, armor: .7, color: 0x5b6638, stats: [1, 2, 5, 5] },
-  thresh: { name: 'Thresh', desc: 'Primal. A chrome tyrant beast. Right-click to bite. Unfolds into a gold-chested robot knight with the beast head on its back.', hp: 470, spd: 30, acc: 22, turn: 2.1, grip: 9, mass: 2.6, armor: .75, color: 0xb8bcc4, stats: [2, 3, 4, 5], beast: true },
+  thresh: { name: 'Thresh', desc: 'Primal. A black-and-gold tyrant beast. Right-click to bite. Unfolds into a gold-chested robot knight with the beast head on its back.', hp: 470, spd: 30, acc: 22, turn: 2.1, grip: 9, mass: 2.6, armor: .75, color: 0xb8bcc4, stats: [2, 3, 4, 5], beast: true },
   bastion: { name: 'Bastion', desc: 'Primal. A plated, spike-tailed siege beast. Right-click to gore. Stands up as a robot wearing its back plates like wings.', hp: 600, spd: 26, acc: 19, turn: 1.8, grip: 10, mass: 3.2, armor: .65, color: 0x6a6a52, stats: [1, 2, 5, 5], beast: true },
   skyrend: { name: 'Skyrend', desc: 'Primal. A winged hunter that rules the air. Flies in beast form, lands as a robot with its wings on its back.', hp: 300, spd: 34, acc: 30, turn: 2.6, grip: 6, mass: 1, armor: .9, color: 0x7a5a6a, stats: [4, 5, 2, 2], beast: true },
   kestrel: { name: 'Kestrel', desc: 'A fighter jet with a pilot who never lands. Flies as a jet, drops out of the sky as a robot with the cockpit on its chest.', hp: 270, spd: 40, acc: 34, turn: 2.6, grip: 6, mass: 1, armor: .95, color: 0x6a7484, stats: [5, 4, 2, 1] },
@@ -919,6 +951,7 @@ const CARS = {
   haulgrim: { name: 'Haulgrim', desc: 'A crane truck. The grapple hook drags enemies in or hauls you up buildings; the wrecking ball knocks them flat.', hp: 420, spd: 30, acc: 21, turn: 1.9, grip: 8, mass: 2.4, armor: .78, color: 0xd0a020, stats: [2, 2, 4, 4] },
   nightglass: { name: 'Nightglass', desc: 'A grey fighter jet. Cloaks (G as a robot), snipes from range, drops EMP bombs that freeze enemies.', hp: 250, spd: 42, acc: 36, turn: 2.7, grip: 6, mass: .95, armor: .95, color: 0xa2a6ae, stats: [5, 4, 2, 1] },
   ripjaw: { name: 'Ripjaw', desc: 'Primal. A raptor: fast and all claws. Right-click to pounce.', hp: 280, spd: 44, acc: 40, turn: 3, grip: 7, mass: 1.2, armor: .95, color: 0x4a6a34, stats: [5, 4, 2, 3], beast: true },
+  cinderhorn: { name: 'Cinderhorn', desc: 'Primal. A horned charger that breathes fire. Right-click to gore. G charges horns-first, setting everything it hits alight. Stands up as a robot wearing its frill like a shield.', hp: 480, spd: 34, acc: 30, turn: 2.2, grip: 9, mass: 2.4, armor: .75, color: 0x8a5a2a, stats: [3, 3, 4, 5], beast: true },
   stormtail: { name: 'Stormtail', desc: 'Primal. A sea serpent. Swims fast through rivers and the ocean, and breathes lightning that jumps between targets.', hp: 430, spd: 32, acc: 24, turn: 2.2, grip: 8, mass: 2.4, armor: .8, color: 0x2a5a78, stats: [3, 3, 4, 4], beast: true },
   mender: { name: 'Mender', desc: 'An ambulance. Heals itself and its allies, drops auto-turrets, and keeps the fight going.', hp: 360, spd: 37, acc: 28, turn: 2.2, grip: 7.5, mass: 1.7, armor: .85, color: 0xe6e2da, stats: [3, 3, 3, 2] },
   gyro: { name: 'Gyro', desc: 'A gunship helicopter. Hovers and strafes, then lands as a robot with its rotor spinning on its fist like a saw.', hp: 250, spd: 38, acc: 32, turn: 2.8, grip: 6, mass: 1, armor: .95, color: 0x3a6a4a, stats: [4, 4, 2, 2] },
@@ -950,6 +983,7 @@ Object.assign(BOT, {
   haulgrim: { ...BOT.pickup, base: 'tow', name: 'Haulgrim', as: 'Haulgrim', role: 'wrecker', sp: 'Quake slam', spK: 'quake', eye: 0xffb030, sc: 1.2, wd: 1.3, punch: 300, reach: 14, armor: .42, mass: 11 },
   nightglass: { ...BOT.kestrel, base: 'stealth', name: 'Nightglass', as: 'Nightglass', role: 'stealth striker', sp: 'Cloak', spK: 'cloak', eye: 0xff2a40, flySpd: [60, 96] },
   ripjaw: { ...BOT.thresh, base: 'raptor', name: 'Ripjaw', as: 'Ripjaw', role: 'pack hunter', sp: 'Overdrive', spK: 'overdrive', eye: 0x9aff4a, gsc: .72, r: 2.4, carR: 2.5, carCam: 18, cam: .9, walk: 12, sprint: 20, dash: 44, jump: 18, jet: 46, punch: 170, pT: .4, armor: .55, mass: 6, crush: 2.4 },
+  cinderhorn: { ...BOT.bastion, base: 'bastion', name: 'Cinderhorn', as: 'Cinderhorn', role: 'horned charger', sp: 'Quake stomp', spK: 'quake', eye: 0xff7a20, sc: 1.2, walk: 8.5, sprint: 14, dash: 28, armor: .45, mass: 11 },
   stormtail: { ...BOT.thresh, base: 'serpent', name: 'Stormtail', as: 'Stormtail', role: 'sea serpent', sp: 'Repair pulse', spK: 'heal', eye: 0x60e0ff, swim: true, carR: 2.6 },
   mender: { ...BOT.pickup, base: 'ambulance', name: 'Mender', as: 'Mender', role: 'field medic', sp: 'Repair pulse', spK: 'heal', eye: 0x7aff9a },
   brinehull: { ...BOT.pickup, base: 'sub', name: 'Brinehull', as: 'Brinehull', role: 'deep diver', sp: 'Sonar pulse', spK: 'sonar', eye: 0x60e0ff, swim: true, sub: true, sc: 1.12, wd: 1.25, carR: 2.8, carCam: 20, mass: 10, punch: 240, armor: .44 },
@@ -1048,6 +1082,7 @@ const LOADOUT = {
   haulgrim: ['grapple', 'wreckball', 'grenade', 'hmg'],
   nightglass: ['sniper', 'emp', 'seeker', 'vulcan'],
   ripjaw: ['claws', 'spikes', 'needle', 'seeker'],
+  cinderhorn: ['breath', 'lance', 'magma', 'hmg'],
   stormtail: ['lightning', 'breath', 'magma', 'spikes'],
   mender: ['heal', 'turret', 'minigun', 'grenade'],
   brinehull: ['torpedo', 'hmg', 'seeker', 'mines'],
@@ -1272,6 +1307,7 @@ const RSTY = {
   haulgrim: { t: 'brute', h: 'cage', hand: 'hook', ft: 'boot', sh: 'round', lw: 1.2, tr: 0x1a1816, fr: [0x2a2622, 0x6a5a3a] },
   nightglass: { t: 'seeker', h: 'spire', hand: 'needle', ft: 'heel', sh: 'none', lw: .74, tr: 0xc8202a, fr: [0x1a1b20, 0x3a3d45] },
   ripjaw: { t: 'beast', h: 'snout', hand: 'claw', ft: 'talon', sh: 'none', lw: .85, tr: 0x2a3a20 },
+  cinderhorn: { t: 'barrel', h: 'horn', hand: 'big', ft: 'boot', sh: 'round', lw: 1.15, tr: 0x8a5a2a },
   stormtail: { t: 'sea', h: 'finhead', hand: 'claw', ft: 'flipper', sh: 'round', tr: 0x60a0c0, fr: [0x1a2a36, 0x3a5a6a] },
   mender: { t: 'round', h: 'medic', hand: 'fist', ft: 'boot', sh: 'round', tr: 0xc02020, fr: [0x6a6a70, 0xb8b8bc] },
   gyro: { t: 'slim', h: 'visor', hand: 'fist', ft: 'jet', sh: 'round', lw: .9, tr: 0x7aff9a, fr: [0x22302a, 0x4a5a4e] },
@@ -2307,7 +2343,7 @@ function poseBeast(R, s) {
     else { p.g.position.copy(p.c); p.g.quaternion.copy(_bq); }
     p.g.scale.setScalar(1);
   }
-  if (R.glb) { poseGLB(R, { A: A * 1.4, ph, t, bite, fire: mouseDown && P.alive ? 1 : 0, beam: P.beamT > 0 ? 1 : 0, siege: P.alt ? 1 : 0, salvo: P.alt && P.salvoT > 0 ? 1 : 0, kick: P.model.tur.kick || 0 }, 1); blendGLB(R, 0); }
+  if (R.glb) { poseGLB(R, { A: A * 1.4, ph, t, bite, fire: mouseDown && P.alive ? 1 : 0, beam: P.beamT > 0 ? 1 : 0, siege: P.alt ? 1 : 0, ram: P.ramT > 0 ? 1 : 0, salvo: P.alt && P.salvoT > 0 ? 1 : 0, kick: P.model.tur.kick || 0 }, 1); blendGLB(R, 0); }
 }
 function shatterMech(model, vx = 0, vz = 0) {
   const R = model.mech; if (!R) return;
@@ -3828,7 +3864,7 @@ function updateCarPlayer(dt) {
   if (m.mech && m.mech.beast && (!P.alt || m.mech.glb)) {
     if (P.punchReq && !P.alt) { P.punchReq = false; beastBite(); }
     P.biteT = Math.max(0, (P.biteT || 0) - dt); P.salvoT = Math.max(0, (P.salvoT || 0) - dt);
-    const prev = P.bph || 0; P.bph = prev + vf * dt * (P.kind === 'bastion' ? .42 : .34);
+    const prev = P.bph || 0; P.bph = prev + vf * dt * (P.kind === 'bastion' || P.kind === 'cinderhorn' ? .42 : .34);
     if (Math.floor(prev / Math.PI) !== Math.floor(P.bph / Math.PI) && Math.abs(vf) > 3) { dust(P.x, P.z, 3, 2); sfx('stomp', P.x, P.z); game.shake = Math.max(game.shake, .12); }
     poseBeast(m.mech, { ph: P.bph, A: clamp(Math.abs(vf) / 12, 0, 1) * .55, t: ms.t, bite: P.biteT > 0 ? Math.sin((1 - P.biteT / .7) * Math.PI) : 0 });
     m.b.rotation.z = 0;
@@ -4131,6 +4167,7 @@ function tickSpecial(dt) {
 function spName() {
   if (!P || !P.bot) return '';
   if (P.form === 'car' && P.alt) return P.bot.beam ? 'Annihilation beam' : 'Siege salvo';
+  if (P.form === 'car' && GLBK[P.kind] && GLBK[P.kind].beastSp === 'horn') return 'Horn charge';
   if (P.form === 'car' && glbSolo(P.kind)) return P.kind === 'bastion' ? 'Magma beam' : 'Inferno beam';
   if (P.form === 'car' && P.bot.burrow) return 'Burrow strike';
   if (P.form === 'car') return P.bot.sub ? P.bot.sp : P.model.mech && P.model.mech.beast ? 'Primal roar' : 'Ram charge';
@@ -4143,7 +4180,7 @@ function comboSpecial(k) {
   if (k === 'inferno') { P.beamT = 5; P.beamHit = new Set(); sfx('roar', P.x, P.z); sfx('alarm'); toast(spName()); game.shake = Math.max(game.shake, .6); return; }
   if (k === 'burrow') { P.burrowT = 7; P.invT = Math.max(P.invT || 0, 7); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
   if (k === 'ram') {
-    P.ramT = 3; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 3); P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Ram charge!');
+    P.ramT = 3; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 3); P.nitro = 1; sfx('dash'); sfx('alarm'); toast(spName() === 'Horn charge' ? 'Horn charge: everything you hit catches fire' : 'Ram charge!'); if (spName() === 'Horn charge') sfx('roar', P.x, P.z);
   } else if (k === 'roar') {
     sfx('roar', P.x, P.z); empBlast(P.x, P.z, 30); shockwave(P.x, P.z, 26, 220 * D, true, true); later(.25, () => P && shockwave(P.x, P.z, 40, 90 * D, true, true)); toast('Primal roar: everything nearby is stunned');
   } else if (k === 'carpet') {
@@ -4173,13 +4210,16 @@ function tickRam(dt) {
   emit(P.x - fx * 2.5, 1, P.z - fz * 2.5, { vx: -fx * 10, vy: 1, vz: -fz * 10, color: pick([0xff9a2a, 0xffd35a, 0xff4a1a]), life: .3, size: 1.2, grow: -1 });
   emit(P.x + fx * 3, 1.2, P.z + fz * 3, { vx: rand(-3, 3), vy: rand(0, 2), vz: rand(-3, 3), color: 0x8ae0ff, life: .2, size: 1.6, grow: -2, alpha: .5 });
   for (const f of foes) if (f.alive && !P.ramHit.has(f) && (f.kind !== 'air' || f.y < 6) && Math.hypot(f.x - P.x, f.z - P.z) < P.r + (f.r || 1) + 2.5) {
-    P.ramHit.add(f); hurt(f, 300 * P.dmgMul, true); sparks(f.x, 2, f.z, 12); sfx('crash', f.x, f.z, 14); game.shake = Math.max(game.shake, .5);
+    P.ramHit.add(f); hurt(f, 300 * P.dmgMul, true); if (GLBK[P.kind] && GLBK[P.kind].beastSp === 'horn' && f.alive && f.kind !== 'struct') f.burn = 4; sparks(f.x, 2, f.z, 12); sfx('crash', f.x, f.z, 14); game.shake = Math.max(game.shake, .5);
     if (f.kind === 'car' || f.kind === 'foot') { f.kx = (f.kx || 0) + fx * 30; f.kz = (f.kz || 0) + fz * 30; }
   }
   bldArea(P.x + fx * 3, 1.5, P.z + fz * 3, 4, 200 * dt * 10, false);
+  // a horn charge breathes fire as it goes
+  if (GLBK[P.kind] && GLBK[P.kind].beastSp === 'horn') for (let i = 0; i < 3; i++) emit(P.x + fx * 6 + rand(-1.5, 1.5), rand(1, 3), P.z + fz * 6 + rand(-1.5, 1.5), { vx: fx * 8 + rand(-3, 3), vy: rand(1, 4), vz: fz * 8 + rand(-3, 3), color: pick(FIRE_C), life: rand(.3, .5), size: rand(1, 1.8), grow: 3, drag: 2 });
 }
 function doSpecial(B) {
   if (P.form === 'car' && P.alt) return comboSpecial(B.beam ? 'beam' : 'salvo');
+  if (P.form === 'car' && GLBK[P.kind] && GLBK[P.kind].beastSp === 'horn') return comboSpecial('ram');
   if (P.form === 'car' && glbSolo(P.kind)) return comboSpecial('inferno');
   if (P.form === 'car' && B.burrow && !P.alt) return comboSpecial('burrow');
   if (P.form === 'car' && !B.sub) return comboSpecial(P.model.mech && P.model.mech.beast ? 'roar' : 'ram');
@@ -5565,7 +5605,7 @@ function limbDeco(R, k, i, arm) {
   const robo = (bone, f) => { const v = new THREE.Group(); bone.add(v); f(v); R.vis.push({ v, w0: .55, w1: 1, f: 1 }); };
   const gl = m => { m.userData.noFlash = true; m.castShadow = false; return m; };
   const wheel = (v, x, y, z) => { cyl(.75, .55, 0x1b1816, x, y, z, v).rotation.z = H; cyl(.4, .6, 0x8a8580, x, y, z, v).rotation.z = H; };
-  const BEAST = ['thresh', 'bastion', 'ripjaw', 'stormtail', 'skyrend', 'pyrecrest'].includes(k);
+  const BEAST = ['thresh', 'bastion', 'cinderhorn', 'ripjaw', 'stormtail', 'skyrend', 'pyrecrest'].includes(k);
   if (arm) {
     robo(R.armU[i], v => { box(1.4, 1.9, 1.4, c, 0, -1.1, 0, v); box(1.46, .26, 1.46, tr, 0, -.25, 0, v); });
     robo(R.armF[i], v => {
