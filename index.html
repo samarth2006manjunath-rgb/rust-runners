@@ -313,7 +313,13 @@ const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: tru
 // ─── GLB models: skinned rigs that replace the procedural mech for some kinds ───
 // clip: scrubbed by tf (t=0 beast, t=1 robot); feet: bones kept planted per form; mouth: where the beast's beam leaves
 const GLBK = {
-  thresh: { file: 'thresh.glb', solo: true, sc: 6.6, clip: 'transform_to_alt', feet: { r: ['bn_r_toe01_070', 'bn_l_toe01_065'], b: ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'] }, mouth: 'bn_jaw01_09', mo: 1.4 },
+  thresh: { file: 'grimlock.glb', solo: true, sc: 5.8, clip: 'transform_r', metal: .15, lift: 1.5, glow: .18, hideRe: /Symbol/,
+    feet: { r: ['Bip001_R_Toe0_014', 'Bip001_L_Toe0_05'], b: ['Point_R_Hand_048', 'Point_L_Hand_028'] }, mouth: 'Bone_Mouth_068', mo: 1.4, gunR: 'Point_Gun_01_038',
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, square: [.75, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .8,
+    // beast: the robot's arms are the T-rex legs, its legs the tail, and a separate neck chain carries the head
+    rex: { chest: 'Bip001_Spine1_020', ua: ['Bip001_R_UpperArm_045', 'Bip001_L_UpperArm_025'], fa: ['Bip001_R_Forearm_046', 'Bip001_L_Forearm_026'], df: ['Bip001_R_Hand_047', 'Bip001_L_Hand_027'],
+      tail: [['Bip001_R_Thigh_011', 'Bip001_L_Thigh_02'], ['Bip001_R_Calf_012', 'Bip001_L_Calf_03'], ['Bip001_R_Foot_013', 'Bip001_L_Foot_04'], ['Bip001_R_Toe0_014', 'Bip001_L_Toe0_05']],
+      neck: 'Bone_Neck_001_064', head: 'Bone_Head_067', jaw: 'Bone_Mouth_068', arms: ['Bone_WHand_L_01_071', 'Bone_WHand_R_01_076'] } },
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
   nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, metal: .15, lift: 1.45, glow: .28, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
@@ -327,7 +333,7 @@ function loadGLBs() {
     const sc = gltf.scene;
     // fully metallic materials go near-black without an environment map: cap metalness and lift dark textures where the config asks
     const hide = GLBK[k].hideRe;
-    sc.traverse(n => { if (hide && hide.test(n.name)) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); if (GLBK[k].glow && n.material.map && n.material.emissive) { n.material.emissive.setScalar(GLBK[k].glow); n.material.emissiveMap = n.material.map; n.material.needsUpdate = true; } } });
+    sc.traverse(n => { if (hide && (hide.test(n.name) || (n.isMesh && n.material && hide.test(n.material.name)))) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); if (GLBK[k].glow && n.material.map && n.material.emissive) { n.material.emissive.setScalar(GLBK[k].glow); n.material.emissiveMap = n.material.map; n.material.needsUpdate = true; } } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
     glbData[k] = { proto: sc, clips };
   }, undefined, () => {});
@@ -417,10 +423,9 @@ function glbFootY(R, set) {
   for (const n of set) { const b = R.glbBones[n]; if (!b) continue; R.glb.worldToLocal(b.getWorldPosition(_ga)); y = Math.min(y, _ga.y); }
   return y === Infinity ? 0 : y;
 }
-const GLB_TAIL = [['bn_r_thigh01_067', 'bn_l_thigh01_062'], ['bn_r_knee01_068', 'bn_l_knee01_063'], ['bn_r_foot01_069', 'bn_l_foot01_064'], ['bn_r_toe01_070', 'bn_l_toe01_065']];
 const _gfw = new THREE.Vector3();
 const GLB_ROBOT = {
-  thresh: { pelvis: 'bn_pelvis01_01', chest: 'bn_chest01_02', neck: 'bn_neck01_031', head: 'bn_head01_032', th: ['bn_r_thigh01_067', 'bn_l_thigh01_062'], kn: ['bn_r_knee01_068', 'bn_l_knee01_063'], ft: ['bn_r_foot01_069', 'bn_l_foot01_064'], sh: ['bn_r_shoulder01_040', 'bn_l_shoulder01_015'], ua: ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa: ['bn_r_forearm01_042', 'bn_l_forearm01_017'], wr: ['bn_r_wrist01_046', 'bn_l_wrist01_021'] },
+  thresh: { pelvis: 'Bip001_Pelvis_00', chest: 'Bip001_Spine1_020', neck: 'Bip001_Neck_021', head: 'Bip001_Head_022', th: ['Bip001_R_Thigh_011', 'Bip001_L_Thigh_02'], kn: ['Bip001_R_Calf_012', 'Bip001_L_Calf_03'], ft: ['Bip001_R_Foot_013', 'Bip001_L_Foot_04'], sh: ['Bip001_R_Clavicle_044', 'Bip001_L_Clavicle_024'], ua: ['Bip001_R_UpperArm_045', 'Bip001_L_UpperArm_025'], fa: ['Bip001_R_Forearm_046', 'Bip001_L_Forearm_026'], wr: ['Bip001_R_Hand_047', 'Bip001_L_Hand_027'] },
   nightglass: { pelvis: 'Bip001_Pelvis_03', chest: 'Bip001_Spine1_029', neck: 'Bip001_Neck_030', head: 'Bip001_Head_031', th: ['Bip001_R_Thigh_017', 'Bip001_L_Thigh_05'], kn: ['Bip001_R_Calf_018', 'Bip001_L_Calf_06'], ft: ['Bip001_R_Foot_019', 'Bip001_L_Foot_07'], sh: ['Bip001_R_Clavicle_064', 'Bip001_L_Clavicle_033'], ua: ['Bip001_R_UpperArm_065', 'Bip001_L_UpperArm_034'], fa: ['Bip001_R_Forearm_066', 'Bip001_L_Forearm_035'], wr: ['Bip001_R_Hand_00', 'Bip001_L_Hand_036'] },
   bastion: { pelvis: 'Bip001_Pelvis_02', chest: 'Bip001_Spine1_032', neck: 'Bip001_Neck_033', head: 'Bip001_Head_034', th: ['Bip001_R_Thigh_018', 'Bip001_L_Thigh_04'], kn: ['Bip001_R_Calf_019', 'Bip001_L_Calf_05'], ft: ['Bip001_R_Foot_020', 'Bip001_L_Foot_06'], sh: ['Bip001_R_Clavicle_053', 'Bip001_L_Clavicle_036'], ua: ['Bip001_R_UpperArm_054', 'Bip001_L_UpperArm_037'], fa: ['Bip001_R_Forearm_055', 'Bip001_L_Forearm_038'], wr: ['Bip001_R_Hand_056', 'Bip001_L_Hand_039'] },
 };
@@ -498,14 +503,14 @@ function glbRobotGait(R, s, kr, M) {
 function glbRexGait(R, s, kb, dt, turn) {
   const A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
   {
-    const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], df = ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'];
+    const X = R.glbC.rex, { ua, fa, df } = X;
     const breathe = Math.sin(t * 1.6) * .025;
     const ease = (k, v, rate) => (R[k] = (R[k] || 0) + (v - (R[k] || 0)) * (1 - Math.exp(-dt * rate)));
     const bm = ease('glbBm', s.beam || 0, 9), sg0 = ease('glbSg', s.siege || 0, 4), sv = ease('glbSv', s.salvo || 0, 7), fi = ease('glbFi', s.fire || 0, 14), kick = s.kick || 0;
     const brace = Math.max(bm, sv, sg0 * .5);
-    glbRot(R, 'bn_chest01_02', GX, (Math.sin(ph * 2) * A * .06 + breathe + bm * .12 - sv * .15 + sg0 * .05) * kb);
-    glbRot(R, 'bn_chest01_02', GZ, (Math.sin(ph) * A * .08 + Math.sin(t * 37) * .015 * bm) * kb);
-    glbRot(R, 'bn_chest01_02', GY, Math.sin(ph) * A * .06 * kb);
+    glbRot(R, X.chest, GX, (Math.sin(ph * 2) * A * .06 + breathe + bm * .12 - sv * .15 + sg0 * .05) * kb);
+    glbRot(R, X.chest, GZ, (Math.sin(ph) * A * .08 + Math.sin(t * 37) * .015 * bm) * kb);
+    glbRot(R, X.chest, GY, Math.sin(ph) * A * .06 * kb);
     for (let i = 0; i < 2; i++) {
       const sg = i ? -1 : 1, sd = i ? 1 : -1;
       const hip = sg * Math.sin(ph) * A * .8 * kb, knee = (-A * 1.2 * Math.max(0, sg * Math.cos(ph)) - brace * .25) * kb;
@@ -522,20 +527,20 @@ function glbRexGait(R, s, kb, dt, turn) {
     for (let k = 0; k < 4; k++) {
       const yawK = Math.sin(wph - k * .75) * amp * (1 + k * .35) + tl[k] * (.6 + k * .25);
       const pitK = (k === 0 ? A * .1 + brace * .12 : 0) + Math.sin(ph * 2 - k * .6) * A * .035 + Math.sin(t * 1.1 - k * .5) * .012;
-      for (const n of GLB_TAIL[k]) { glbRot(R, n, GY, yawK * kb); glbRot(R, n, GX, pitK * kb); }
+      for (const n of X.tail[k]) { glbRot(R, n, GY, yawK * kb); glbRot(R, n, GX, pitK * kb); }
     }
     const bite = s.bite || 0;
     // head tracks the crosshair while the beam is on
     let ayaw = 0, apit = 0;
     if (bm > .01 && typeof aim !== 'undefined') {
-      R.glb.worldToLocal(_gb.copy(aim)); R.glb.worldToLocal(R.glbBones.bn_dinohead01_08.getWorldPosition(_ga)); _gb.sub(_ga);
+      R.glb.worldToLocal(_gb.copy(aim)); R.glb.worldToLocal(R.glbBones[X.head].getWorldPosition(_ga)); _gb.sub(_ga);
       ayaw = clamp(Math.atan2(_gb.x, _gb.z), -.7, .7); apit = clamp(-Math.atan2(_gb.y, Math.hypot(_gb.x, _gb.z)), -.5, .6);
     }
-    glbRot(R, 'bn_dinoneck01_07', GY, (-Math.sin(wph) * amp * .4 + ayaw * bm) * kb);
-    glbRot(R, 'bn_dinoneck01_07', GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2 + (apit + .1) * bm - sv * (.35 + kick * .25) + sg0 * .08) * kb);
+    glbRot(R, X.neck, GY, (-Math.sin(wph) * amp * .4 + ayaw * bm) * kb);
+    glbRot(R, X.neck, GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2 + (apit + .1) * bm - sv * (.35 + kick * .25) + sg0 * .08) * kb);
     const jaw = bite * .75 + .03 + Math.sin(t * 1.3) * .03 + bm * (.95 + Math.sin(t * 30) * .05) + fi * .55 + sv * (.15 + kick * .8);
-    glbRot(R, 'bn_jaw01_09', GX, Math.min(1.15, jaw) * kb);
-    glbRot(R, 'bn_l_dinoarm01_012', GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, 'bn_r_dinoarm01_037', GX, Math.sin(t * 2.1 + 1) * .12 * kb);
+    glbRot(R, X.jaw, GX, Math.min(1.15, jaw) * kb);
+    glbRot(R, X.arms[0], GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, X.arms[1], GX, Math.sin(t * 2.1 + 1) * .12 * kb);
   }
 }
 // Bastion's beast: four legs in a lateral-sequence walk, twin-chain spiked tail, head on a short neck
