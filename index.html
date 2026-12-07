@@ -557,7 +557,7 @@ const CARS = {
   pickup: { name: 'Pickup truck', desc: 'Tough workhorse with a heavy gun in the bed. Grips hard. Stands up as the Hauler.', hp: 330, spd: 34, acc: 26, turn: 2.15, grip: 7.5, mass: 1.7, armor: .85, color: 0x3f6e8c, stats: [3, 3, 3, 3] },
   buggy: { name: 'Dune buggy', desc: 'Feather-light and twitchy. Outruns everything, survives nothing. Stands up as the Skitter.', hp: 160, spd: 47, acc: 44, turn: 3.1, grip: 4.2, mass: .8, armor: 1.15, color: 0xe0a030, stats: [5, 5, 1, 1] },
   rig: { name: 'Armored rig', desc: 'A rolling bunker with a spiked plow. Slow to turn, flattens what it hits. Stands up as the Bulwark.', hp: 560, spd: 26, acc: 17, turn: 1.55, grip: 9, mass: 3, armor: .7, color: 0x5b6638, stats: [1, 2, 5, 5] },
-  thresh: { name: 'Thresh', desc: 'Primal. A tyrant beast that walks like a furnace. Right-click to bite. Stands up as a robot with the beast head on its chest.', hp: 470, spd: 30, acc: 22, turn: 2.1, grip: 9, mass: 2.6, armor: .75, color: 0x8a6a3a, stats: [2, 3, 4, 5], beast: true },
+  thresh: { name: 'Thresh', desc: 'Primal. A chrome tyrant beast. Right-click to bite. Unfolds into a gold-chested robot knight with the beast head on its back.', hp: 470, spd: 30, acc: 22, turn: 2.1, grip: 9, mass: 2.6, armor: .75, color: 0xb8bcc4, stats: [2, 3, 4, 5], beast: true },
   bastion: { name: 'Bastion', desc: 'Primal. A three-horned battering ram. Right-click to gore. Stands up as a robot carrying its frill as a shield.', hp: 600, spd: 26, acc: 19, turn: 1.8, grip: 10, mass: 3.2, armor: .65, color: 0x6a6a52, stats: [1, 2, 5, 5], beast: true },
   skyrend: { name: 'Skyrend', desc: 'Primal. A winged hunter that rules the air. Flies in beast form, lands as a robot with its wings on its back.', hp: 300, spd: 34, acc: 30, turn: 2.6, grip: 6, mass: 1, armor: .9, color: 0x7a5a6a, stats: [4, 5, 2, 2], beast: true },
   kestrel: { name: 'Kestrel', desc: 'A fighter jet with a pilot who never lands. Flies as a jet, drops out of the sky as a robot with the cockpit on its chest.', hp: 270, spd: 40, acc: 34, turn: 2.6, grip: 6, mass: 1, armor: .95, color: 0x6a7484, stats: [5, 4, 2, 1] },
@@ -584,7 +584,7 @@ const BOT = {
   buggy: { name: 'Skitter', as: 'the Skitter', role: 'fast skirmisher', sp: 'Overdrive', spK: 'overdrive', eye: 0x7affd0, sc: .86, wd: .8, r: 2.2, cam: .92, carR: 2.1, carCam: 14, walk: 13, sprint: 22, dash: 46, jump: 19, jet: 50, punch: 105, reach: 9.5, pT: .36, armor: .72, mass: 4, crush: 2, step: .8, shDrain: .14 },
   rig: { name: 'Bulwark', as: 'the Bulwark', role: 'heavy tank', sp: 'Quake slam', spK: 'quake', eye: 0xff9a2a, sc: 1.28, wd: 1.4, r: 3.4, cam: 1.25, carR: 3, carCam: 19, walk: 7.5, sprint: 12, dash: 26, jump: 11.5, jet: 34, punch: 270, reach: 14, pT: .7, armor: .38, mass: 13, crush: 3.6, step: 1.6, shDrain: .07 },
   rook: { name: 'Rook', as: 'Rook', role: 'gunship', sp: 'Rocket storm', spK: 'barrage', heli: true, eye: 0xc8a8ff, sc: 1.05, wd: 1.05, r: 2.7, cam: 1.05, carR: 2.6, carCam: 16, walk: 9.5, sprint: 16, dash: 34, jump: 14, jet: 40, punch: 170, reach: 11.5, pT: .55, armor: .5, mass: 8, crush: 2.6, step: 1.1, shDrain: .11 },
-  thresh: { name: 'Thresh', as: 'Thresh', role: 'beast brawler', sp: 'Quake stomp', spK: 'quake', beast: true, eye: 0xffa030, sc: 1.25, wd: 1.3, r: 3.3, cam: 1.2, carR: 3.4, carCam: 24, walk: 8, sprint: 13, dash: 28, jump: 12, jet: 34, punch: 260, reach: 13.5, pT: .65, armor: .42, mass: 12, crush: 3.4, step: 1.5, shDrain: .08 },
+  thresh: { name: 'Thresh', as: 'Thresh', role: 'beast brawler', sp: 'Quake stomp', spK: 'quake', beast: true, eye: 0xff3020, sc: 1.25, wd: 1.3, r: 3.3, cam: 1.2, carR: 3.4, carCam: 24, walk: 8, sprint: 13, dash: 28, jump: 12, jet: 34, punch: 260, reach: 13.5, pT: .65, armor: .42, mass: 12, crush: 3.4, step: 1.5, shDrain: .08 },
   bastion: { name: 'Bastion', as: 'Bastion', role: 'beast tank', sp: 'Quake stomp', spK: 'quake', beast: true, eye: 0x8ae0a0, sc: 1.3, wd: 1.42, r: 3.5, cam: 1.26, carR: 3.7, carCam: 24, walk: 7.5, sprint: 12, dash: 26, jump: 11.5, jet: 34, punch: 280, reach: 14, pT: .7, armor: .36, mass: 14, crush: 3.6, step: 1.6, shDrain: .06 },
   skyrend: { name: 'Skyrend', as: 'Skyrend', role: 'sky hunter', sp: 'Missile barrage', spK: 'barrage', beast: true, flier: true, flySpd: [34, 54], eye: 0xff7ad0, sc: .95, wd: .9, r: 2.5, cam: .98, carR: 3, carCam: 22, walk: 11, sprint: 19, dash: 40, jump: 18, jet: 48, punch: 130, reach: 10, pT: .42, armor: .62, mass: 5, crush: 2.1, step: .9, shDrain: .13 },
   kestrel: { name: 'Kestrel', as: 'Kestrel', role: 'jet fighter', sp: 'Missile barrage', spK: 'barrage', flier: true, flySpd: [56, 88], eye: 0x8ae0ff, sc: .95, wd: .9, r: 2.4, cam: .96, carR: 2.8, carCam: 22, walk: 11, sprint: 19, dash: 42, jump: 18, jet: 50, punch: 120, reach: 10, pT: .4, armor: .64, mass: 5, crush: 2, step: .85, shDrain: .13 },
@@ -910,7 +910,7 @@ const RSTY = {
   buggy: { t: 'slim', h: 'round', hand: 'fist', ft: 'talon', sh: 'none', lw: .78, fr: [0x3a332d, 0x6a6258] },
   rig: { t: 'barrel', h: 'dome', hand: 'big', ft: 'boot', sh: 'box', lw: 1.25, fr: [0x2a2c22, 0x4a5232] },
   rook: { t: 'v', h: 'crest', hand: 'fist', ft: 'std', sh: 'spike', tr: 0x6a5aa8, fr: [0x24222c, 0x4a4858] },
-  thresh: { t: 'beast', h: 'beast', hand: 'claw', ft: 'talon', sh: 'spike', lw: 1.1, tr: 0x5a4a32 },
+  thresh: { t: 'knight', h: 'knight', hand: 'big', ft: 'boot', sh: 'round', lw: 1.2, tr: 0xc42a22, fr: [0x3a3c42, 0x55585f] },
   bastion: { t: 'barrel', h: 'horn', hand: 'big', ft: 'boot', sh: 'round', lw: 1.2, tr: 0x4a4a3a },
   skyrend: { t: 'v', h: 'beak', hand: 'claw', ft: 'talon', sh: 'none', lw: .85, tr: 0x4a3a4a },
   kestrel: { t: 'v', h: 'fin', hand: 'fist', ft: 'jet', sh: 'none', lw: .9, tr: 0xd8602a, fr: [0x2a2e36, 0x5a6270] },
@@ -991,6 +991,11 @@ function buildMech(o = {}) {
     const SVR = 0xb4b8c0;
     for (const sd of [-1, 1]) { const c = box(1.8, 2.1, 1.5, SVR, sd * .78, 2.55, .05, v); c.rotation.z = sd * .38; const rs = box(.12, 1.5, .1, TR, sd * .5, 2.45, .82, v); rs.rotation.z = sd * .38; box(.5, .9, 1.1, FD, sd * 1.5, 3.1, -.1, v); }
     box(.75, .5, .7, FD, 0, 3.45, 0, v); glow(box(.1, .7, .08, EYE, 0, 2.05, .82, v));
+  } else if (T === 'knight') {
+    const GD = 0xe0b020;
+    box(1.9, 1.3, 1.4, TR, 0, .6, 0, v); box(2.3, .35, 1.6, FD, 0, 1.3, 0, v);
+    box(3.8, 2.6, 2.1, GD, 0, 2.5, 0, v); for (let k = 0; k < 3; k++) box(3.82, .08, .05, 0x8a6a10, 0, 1.6 + k * .32, 1.06, v);
+    box(1, 1.1, .12, TR, 0, 2.7, 1.07, v); box(.5, .5, .14, 0xe8e8e8, 0, 2.75, 1.1, v); box(1.1, .5, .8, FD, 0, 3.55, 0, v);
   } else if (T === 'round') {
     box(1.9, 1.3, 1.3, FD, 0, .6, 0, v); mesh(SPH, FM, 1.9, 1.5, 1.3, 0, 2.3, 0, v);
     box(1, .5, .7, FD, 0, 3.4, 0, v); box(2.4, .3, .2, TR, 0, 2.6, 1.15, v);
@@ -1028,6 +1033,12 @@ function buildMech(o = {}) {
     box(.88, 1, 1.05, color, 0, .9, 0, v); box(.68, .48, .14, FD, 0, .72, .54, v); mesh(CONE, color, .22, .5, .2, 0, .3, .45, v).rotation.x = Math.PI;
     for (const sd of [-1, 1]) { const e = glow(box(.3, .09, .08, EYE, sd * .19, 1.02, .58, v)); e.rotation.z = sd * .35; const ck = box(.1, .85, .65, FM, sd * .5, 1.05, -.15, v); ck.rotation.z = sd * .3; }
     const cr = box(.16, 1.2, 1.15, color, 0, 1.75, -.15, v); cr.rotation.x = -.25; box(.18, .95, .12, TR, 0, 1.6, .38, v).rotation.x = -.25;
+  }
+  else if (HD === 'knight') {
+    const GD = 0xe0b020, SV = 0xc8ccd2;
+    box(1.45, 1.25, 1.35, GD, 0, .95, 0, v); box(.95, .55, .16, SV, 0, .68, .66, v); glow(box(1.15, .22, .1, EYE, 0, 1.08, .7, v));
+    box(.22, .75, 1.3, GD, 0, 1.85, -.05, v); box(.26, .45, .3, FD, 0, 2.05, .5, v);
+    for (const sd of [-1, 1]) { const ear = box(.16, 1, .5, GD, sd * .74, 1.6, -.25, v); ear.rotation.z = sd * .25; box(.12, .6, 1.2, FD, sd * .76, .9, 0, v); }
   }
   else if (HD === 'medic') { mesh(SPH, color, .8, .75, .8, 0, .95, 0, v); glow(box(1.1, .22, .1, MB(0x7aff9a), 0, .95, .74, v)); box(.12, .4, .05, 0xc02020, 0, 1.45, .58, v); box(.4, .12, .05, 0xc02020, 0, 1.45, .58, v); }
   else if (HD === 'porthole') { mesh(SPH, color, 1, 1, 1, 0, 1, 0, v); const pt = glow(cyl(.5, .2, EYE, 0, 1, .85, v)); pt.rotation.x = H; const rim = cyl(.62, .14, FM, 0, 1, .8, v); rim.rotation.x = H; for (const sd of [-1, 1]) cyl(.25, .4, FM, sd * .95, 1, 0, v).rotation.z = H; }
@@ -1569,47 +1580,54 @@ function buildMech(o = {}) {
       tp = [3.05, 4.2, [1.5, 4.1, -1.5], 1.3, .9];
     } else if (K === 'thresh') {
       hw = 1.6; by = 5.6; len = 8;
-      const BN = 0xd8c8a0, AC2 = 0x5a4a32, lp = () => panels[panels.length - 1];
-      // torso -> backpack
-      pg = PNL(0, 5.6, 0, waist, [0, 2.1, -1.5], [H, 0, 0], .62, .18, .6, [0, 3.5, -3]);
-      box(3, 3, 4.6, color, 0, 0, 0, pg); box(2.2, 1, 3.6, MT, 0, -1.6, 0, pg); box(2.4, .35, 3.8, DK, 0, 1.6, 0, pg);
-      for (let i = 0; i < 4; i++) box(.25, .8, .6, MT, 0, 2, i - 1.5, pg);
-      for (let i = 0; i < 4; i++) glow(box(.5, .14, .14, MB(eyeC), 0, -1.2, i * .7 - 1, pg));
-      // head -> chest
-      pg = PNL(0, 7.1, 5.3, waist, [0, 2.25, 1.3], [0, 0, 0], .85, .2, .65, [0, 3, 4]);
-      box(2.3, 1.7, 3.4, color, 0, 0, 0, pg); box(2, .5, 2.6, MT, 0, .9, -.3, pg);
-      for (const sd of [-1, 1]) glow(box(.3, .22, .2, MB(eyeC), sd * 1, .45, .9, pg));
-      for (let i = 0; i < 5; i++) for (const sd of [-1, 1]) mesh(CONE, BN, .12, .5, .12, sd * .9, -.85, -1.2 + i * .55, pg).rotation.x = Math.PI;
-      // jaw -> belt
-      pg = PNL(0, 6.2, 3.7, hips, [0, -.15, -.1], [0, 0, 0], .8, .08, .5, [0, -1, 3]); lp().an = { k: 'jaw' };
-      box(2.1, .55, 3, DK, 0, -.2, 1.5, pg); for (let i = 0; i < 4; i++) for (const sd of [-1, 1]) mesh(CONE, BN, .1, .4, .1, sd * .8, .25, .7 + i * .6, pg);
-      // neck -> collar
-      pg = PNL(0, 6.5, 3.3, waist, [0, 3.25, -.3], [0, 0, 0], .8, .25, .7, [0, 3, 1]); box(1.9, 1.9, 2.2, DK, 0, 0, 0, pg);
-      // tail -> robot tail
+      const SV = 0xc4c8ce, GD = 0xe0b020, GM = 0x3a3c42, TT = 0xf0ece0, YL = 0xe8c020, lp = () => panels[panels.length - 1];
+      const arc = (k, fl) => { const q = lp(); q.arc = k; if (fl) q.flip = fl; return q; };
+      // 1. the tail curls up and splits: the root onto the lower back, the two tips down the backs of the legs
       let par = null;
-      [[[0, 5.8, -2.3], 2.4, 2.1, 2.8, waist, [0, .9, -1.2], -1, .7], [[0, -.2, -2.8], 1.9, 1.6, 2.6, hips, [0, -.6, -2.2], -1.2, .65], [[0, -.2, -2.6], 1.3, 1.1, 2.4, hips, [0, -2.3, -3], -1.35, .6]].forEach(([o, w, h, d, bn, rp, rx, rs], i) => {
+      [[[0, 5.8, -2.3], 2.4, 2.1, 2.8, waist, [0, 1.0, -1.55], -1.45, .62, 0, .32, [0, 4, -3]],
+       [[0, -.2, -2.8], 1.9, 1.6, 2.6, knee[0], [0, -.3, -.8], -H, .55, .04, .38, [-3, 2, -3]],
+       [[0, -.2, -2.6], 1.3, 1.1, 2.4, knee[1], [0, -.3, -.8], -H, .7, .06, .4, [3, 2, -3]]].forEach(([o, w, h, d, bn, rp, rx, rs, w0, w1, bl], i) => {
         const c = par ? par.c.clone().add(new THREE.Vector3(...o)) : new THREE.Vector3(...o);
-        pg = PNL(c.x, c.y, c.z, bn, rp, [rx, 0, 0], rs, .08, .5, [0, 1, -3]); const me = lp(); me.an = { k: 'tail', i, par, off: par ? new THREE.Vector3(...o) : null };
-        box(w, h, d, i % 2 ? DK : color, 0, 0, -d / 2, pg); if (i < 2) box(.2, .6, .5, MT, 0, h / 2, -d / 2, pg);
+        pg = PNL(c.x, c.y, c.z, bn, rp, [rx, 0, 0], rs, w0, w1, bl); const me = arc(.9); me.an = { k: 'tail', i, par, off: par ? new THREE.Vector3(...o) : null };
+        box(w, h, d, i % 2 ? GM : color, 0, 0, -d / 2, pg); box(w * .7, .3, d * .8, i % 2 ? color : GM, 0, h / 2, -d / 2, pg);
+        for (let k = 0; k < 2; k++) mesh(CONE, SV, .2, .7, .2, 0, h / 2 + .3, -d * (.3 + k * .4), pg).rotation.x = -.5;
         par = me;
       });
+      // 2. the legs plant and straighten: beast thighs, shins and feet become the robot's
       for (let i = 0; i < 2; i++) {
         const sd = i ? 1 : -1, sg = i ? -1 : 1;
-        // thigh -> thigh, shin -> shin, foot -> foot
-        pg = PNL(sd * 1.75, 5.6, -.4, hip[i], [sd * .1, 0, 0], [0, 0, 0], .9, 0, .45, [sd * 2, -1, 0]); const th = lp(); th.an = { k: 'hip', sg };
-        box(1.6, 3.1, 2.2, color, 0, -1.4, .2, pg);
+        pg = PNL(sd * 1.75, 5.6, -.4, hip[i], [sd * .1, 0, 0], [0, 0, 0], .9, .08, .48, [sd * 2, -1, 0]); const th = lp(); th.an = { k: 'hip', sg };
+        box(1.6, 3.1, 2.2, GM, 0, -1.4, .2, pg); box(1.62, .4, 2.22, color, 0, -.2, .2, pg);
         const ko = new THREE.Vector3(0, -2.9, .5);
-        pg = PNL(sd * 1.75, 5.6 + ko.y, -.4 + ko.z, knee[i], [0, 0, 0], [0, 0, 0], .95, 0, .42, [sd * 1.5, -1, 2]); const sh_ = lp(); sh_.an = { k: 'knee', sg, par: th, off: ko };
-        box(1.15, 2.7, 1.25, DK, 0, -1.3, -.2, pg);
+        pg = PNL(sd * 1.75, 5.6 + ko.y, -.4 + ko.z, knee[i], [0, 0, 0], [0, 0, 0], .95, .08, .46, [sd * 1.5, -1, 2]); const sh_ = lp(); sh_.an = { k: 'knee', sg, par: th, off: ko };
+        box(1.3, 2.7, 1.3, SV, 0, -1.3, -.2, pg); box(1.32, .25, 1.32, GM, 0, -.1, -.2, pg);
+        glow(box(.8, .3, .08, MB(0x40e0ff), 0, -.75, .47, pg)); glow(box(.34, .28, .08, MB(0x40ff70), -.22 * sd, -1.6, .47, pg)); glow(box(.34, .28, .08, MB(0xff3030), .22 * sd, -1.6, .47, pg));
         const fo = new THREE.Vector3(0, -2.6, -.4);
-        pg = PNL(sd * 1.75, 5.6 + ko.y + fo.y, -.4 + ko.z + fo.z, ankle[i], [0, 0, .1], [0, 0, 0], .9, 0, .35, [sd, 0, 1]); lp().an = { k: 'foot', par: sh_, off: fo };
-        box(1.7, .5, 2.7, MT, 0, -.05, .7, pg); for (let c = -1; c <= 1; c++) mesh(CONE, BN, .15, .6, .15, c * .5, -.05, 2.15, pg).rotation.x = H;
-        // little arms -> forearm claws
-        pg = PNL(sd * 1.55, 4.9, 3, armF[i], [sd * .1, -1.6, .2], [0, 0, 0], 1.3, .45, .85, [sd * 3, 1, 2]);
-        box(.5, 1.5, .5, MT, 0, -.6, 0, pg); box(.6, .5, .8, color, 0, -1.4, .3, pg);
-        // back plates -> shoulder armour
-        pg = PNL(sd * 1.6, 6.1, .2, pod[i], [sd * .6, .85, 0], [0, 0, -sd * H], .55, .32, .78, [sd * 3.5, 2.5, 0]);
-        box(.5, 2.4, 3.6, AC2, 0, 0, 0, pg);
+        pg = PNL(sd * 1.75, 5.6 + ko.y + fo.y, -.4 + ko.z + fo.z, ankle[i], [0, 0, .1], [0, 0, 0], .9, .1, .42, [sd, 0, 1]); lp().an = { k: 'foot', par: sh_, off: fo };
+        box(1.7, .5, 2.7, SV, 0, -.05, .7, pg); for (let c = -1; c <= 1; c++) mesh(CONE, YL, .16, .7, .16, c * .5, -.05, 2.2, pg).rotation.x = H;
+      }
+      // 3. the body stands up: armoured back -> backpack, gold belly swings round to become the chest
+      pg = PNL(0, 6.3, -.2, waist, [0, 2.1, -1.5], [H, 0, 0], .62, .12, .5, [0, 3, -3]); arc(.5);
+      box(3, 1.7, 4.6, color, 0, 0, 0, pg); box(2.4, .35, 3.8, GM, 0, .95, 0, pg);
+      for (let k = 0; k < 5; k++) { const sp2 = box(.3, .9, .7, SV, 0, 1.3, k * .9 - 1.8, pg); sp2.rotation.x = -.3; }
+      for (const sd of [-1, 1]) box(.08, .8, 2.6, GM, sd * 1.52, 0, 0, pg);
+      pg = PNL(0, 4.75, .5, waist, [0, 2.1, 1.2], [-H, 0, 0], .8, .26, .62, [0, -3, 5]); arc(.8);
+      box(2.3, 1.5, 3.8, GD, 0, 0, 0, pg); for (let k = 0; k < 4; k++) box(2.32, .05, .1, 0x8a6a10, 0, -.76, -1.4 + k * .9, pg);
+      // 4. the head and jaw flip back over the shoulders onto the back, snout to the sky
+      pg = PNL(0, 6.5, 3.3, waist, [0, 3.2, -.7], [0, 0, 0], .8, .36, .7, [0, 3, 1]); box(1.9, 1.9, 2.2, GM, 0, 0, 0, pg);
+      pg = PNL(0, 7.1, 5.3, waist, [0, 4.0, -2.55], [-1.25, 0, 0], .72, .4, .8, [0, 5, 1]); arc(.45, { ax: new THREE.Vector3(1, 0, 0), a: -1.1 }); lp().an = { k: 'jaw', head: true };
+      box(2.3, 1.7, 3.4, GM, 0, 0, 0, pg); box(2, .5, 2.6, SV, 0, .9, -.3, pg); box(.3, .4, 2.2, color, 0, 1.25, -.4, pg);
+      for (const sd of [-1, 1]) glow(box(.3, .22, .2, MB(eyeC), sd * 1, .45, .9, pg));
+      for (let k = 0; k < 5; k++) for (const sd of [-1, 1]) mesh(CONE, TT, .12, .5, .12, sd * .9, -.85, -1.2 + k * .55, pg).rotation.x = Math.PI;
+      pg = PNL(0, 6.2, 3.7, waist, [0, 2.7, -2.3], [-1.25, 0, 0], .72, .4, .8, [0, 4, 1]); arc(.45, { ax: new THREE.Vector3(1, 0, 0), a: -1.1 }); lp().an = { k: 'jaw' };
+      box(2.1, .55, 3, GM, 0, -.2, 1.5, pg); for (let k = 0; k < 4; k++) for (const sd of [-1, 1]) mesh(CONE, TT, .1, .4, .1, sd * .8, .25, .7 + k * .6, pg);
+      // 5. flank armour swings out to the shoulders and the little claws flip up on top
+      for (let i = 0; i < 2; i++) {
+        const sd = i ? 1 : -1;
+        pg = PNL(sd * 1.65, 5.9, .2, pod[i], [sd * .55, .25, 0], [0, 0, 0], .8, .5, .84, [sd * 4, 3, 0]); arc(.6);
+        box(1.3, 2.2, 3, SV, 0, 0, 0, pg); box(1.32, .35, 3.02, GM, 0, .7, 0, pg); box(1.32, .35, 3.02, GM, 0, -.7, 0, pg);
+        pg = PNL(sd * 1.55, 4.9, 3, pod[i], [sd * .35, 1.5, .4], [Math.PI, 0, sd * .35], 1.15, .58, .9, [sd * 3, 3, 3]); arc(.7);
+        box(.5, 1.5, .5, TT, 0, -.6, 0, pg); box(.6, .5, .8, TT, 0, -1.4, .3, pg); for (let c = -1; c <= 1; c += 2) mesh(CONE, TT, .1, .5, .1, c * .2, -1.75, .6, pg).rotation.x = Math.PI + .5;
       }
       tp = [7.5, .2, [1.5, 4.1, -1.5], 1.4, 1.1];
     } else if (K === 'bastion') {
@@ -1781,7 +1799,8 @@ function buildMech(o = {}) {
     if (K === 'tank') { box(1.35, .5, 1.5, color, 0, .4, -.15, tur.t); box(1.1, .12, .9, 0x3a4228, 0, .7, -.3, tur.t); const br = cyl(.12, 2.4, 0x3a4228, 0, 0, 2, tur.p); br.rotation.x = H; cyl(.17, .4, 0x2a2622, 0, 0, 3.2, tur.p).rotation.x = H; tur.muzzle.position.z = 3.4; }
   }
   for (const p of panels) { let n = tur && tur.t; while (n && n !== p.g) n = n.parent; if (n) p.tur = true; }
-  const R = { gyro: gyroRot, gyroT: tailRot, drill: drillG, prop, root: b, sk, hips, waist, neck, sh, pod, armU, armF, hip, knee, ankle, panels, vis, gun, gunMuzzle, shield, lastTf: -1, kind: K, sc: B.sc, heliG, rotor, hf: 0, beast: !!(B.beast || B.flier) };
+  const R = { gyro: gyroRot, gyroT: tailRot, drill: drillG, prop, root: b, sk, hips, waist, neck, sh, pod, armU, armF, hip, knee, ankle, panels, vis, gun, gunMuzzle, shield, lastTf: -1, kind: K, sc: B.sc, foldSt: KK === 'thresh' ? { leg: [.06, .45], ankle: [.06, .45], hips: [.14, .52], waist: [.3, .62], pod: [.5, .86], arm: [.52, .88], armF: [.56, .9], neck: [.82, 1] } : null, heliG, rotor, hf: 0, beast: !!(B.beast || B.flier) };
+  if (KK === 'thresh') for (const s2 of vis) { const pn = s2.v.parent, w = pn === neck ? [.84, 1] : pn === waist ? [.3, .64] : pn === hips ? [.12, .4] : sh.includes(pn) || pod.includes(pn) || armU.includes(pn) || armF.includes(pn) ? [.5, .88] : [.06, .42]; s2.w0 = w[0]; s2.w1 = w[1]; }
   mechExtras(KK, R, color, o.armC);
   if (B.gsc) g.scale.setScalar(B.gsc);
   poseMech(R, { crouch: 1 }); blendMech(R, 0);
@@ -1836,26 +1855,27 @@ function poseMech(R, s) {
 // G1-style transformation: the robot skeleton folds up inside the vehicle and every panel rides a limb,
 // so the vehicle unfolds on hinges instead of pieces flying apart. A third "siege" pose lies the robot low
 // with its arms forward as cannons and its head up as a hatch.
-const _fA = new THREE.Matrix4(), _fB = new THREE.Matrix4(), _fp = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3(), _fv = [0, 0, 0];
+const _fq2 = new THREE.Quaternion(), _fA = new THREE.Matrix4(), _fB = new THREE.Matrix4(), _fp = new THREE.Vector3(), _fq = new THREE.Quaternion(), _fs = new THREE.Vector3(), _fv = [0, 0, 0];
 function foldRig(R) {
   if (R.fj) return R.fj;
   let z0 = 0, z1 = 0; for (const p of R.panels) { z0 = Math.min(z0, p.c.z); z1 = Math.max(z1, p.c.z); }
   const S = clamp((z1 - z0 + 1.4) / 11.5, .2, 1.4 * R.sc);
   R.fold = { S, y: .85 / S, z: (z0 + z1) / 2 / S + .85, ay: 1.75, az: .9, aS: R.sc * .72 };
   const P2 = Math.PI / 2, J = [];
+  const FS = R.foldSt || {}, W = (k, d) => FS[k] || d;
   const j = (o, k, f, a, st, sa) => J.push({ o, k, f, a, st, sa });
-  j(R.hips, 'rotation', [P2, 0, 0], [P2, 0, 0], [.05, .55], [0, .5]);
-  j(R.waist, 'rotation', [0, 0, 0], [0, 0, 0], [.3, .7], [0, .6]);
-  j(R.neck, 'rotation', [Math.PI, 0, 0], [-1.45, 0, 0], [.62, .95], [.45, 1]);
+  j(R.hips, 'rotation', [P2, 0, 0], [P2, 0, 0], W('hips', [.05, .55]), [0, .5]);
+  j(R.waist, 'rotation', [0, 0, 0], [0, 0, 0], W('waist', [.3, .7]), [0, .6]);
+  j(R.neck, 'rotation', [Math.PI, 0, 0], [-1.45, 0, 0], W('neck', [.62, .95]), [.45, 1]);
   for (let i = 0; i < 2; i++) {
     const sd = i ? 1 : -1;
-    j(R.armU[i], 'rotation', [0, 0, sd * .04], [Math.PI, 0, sd * .1], [.4, .85], [.25, .85]);
-    j(R.armF[i], 'rotation', [0, 0, 0], [0, 0, 0], [.45, .9], [.25, .85]);
-    j(R.pod[i], 'rotation', [0, 0, 0], [0, 0, 0], [.4, .85], [.3, .9]);
-    j(R.pod[i], 'position', [0, 0, 0], [0, 0, 0], [.4, .85], [.3, .9]);
-    j(R.hip[i], 'rotation', [0, 0, 0], [0, 0, -sd * .14], [0, .5], [0, .6]);
-    j(R.knee[i], 'rotation', [0, 0, 0], [0, 0, 0], [0, .5], [0, .6]);
-    j(R.ankle[i], 'rotation', [-P2, 0, 0], [-P2, 0, 0], [.05, .55], [0, .6]);
+    j(R.armU[i], 'rotation', [0, 0, sd * .04], [Math.PI, 0, sd * .1], W('arm', [.4, .85]), [.25, .85]);
+    j(R.armF[i], 'rotation', [0, 0, 0], [0, 0, 0], W('armF', [.45, .9]), [.25, .85]);
+    j(R.pod[i], 'rotation', [0, 0, 0], [0, 0, 0], W('pod', [.4, .85]), [.3, .9]);
+    j(R.pod[i], 'position', [0, 0, 0], [0, 0, 0], W('pod', [.4, .85]), [.3, .9]);
+    j(R.hip[i], 'rotation', [0, 0, 0], [0, 0, -sd * .14], W('leg', [0, .5]), [0, .6]);
+    j(R.knee[i], 'rotation', [0, 0, 0], [0, 0, 0], W('leg', [0, .5]), [0, .6]);
+    j(R.ankle[i], 'rotation', [-P2, 0, 0], [-P2, 0, 0], W('ankle', [.05, .55]), [0, .6]);
   }
   R.fj = J;
   // pin each panel to its bone in the folded pose
@@ -1889,7 +1909,7 @@ function blendMech(R, tf) {
         o.set(lerp(lerp(e.f[0], _fv[0], u), e.a[0], ua), lerp(lerp(e.f[1], _fv[1], u), e.a[1], ua), lerp(lerp(e.f[2], _fv[2], u), e.a[2], ua));
       }
       // the hips pivot up out of the chassis while the legs stay planted
-      const uT = sstep(.05, .55, tf), ua = sstep(0, .5, af), pitch = (1 - uT) * Math.PI / 2;
+      const hw_ = (R.foldSt && R.foldSt.hips) || [.05, .55], uT = sstep(hw_[0], hw_[1], tf), ua = sstep(0, .5, af), pitch = (1 - uT) * Math.PI / 2;
       const y = Math.max(lerp(F.y, ty, uT), (ty - .3) * Math.cos(pitch));
       R.hips.position.y = lerp(y, F.ay, ua); R.hips.position.z = lerp(lerp(F.z, 0, uT), F.az, ua);
       R.sk.scale.setScalar(lerp(lerp(F.S, R.sc, sstep(0, .6, tf)), F.aS, sstep(0, .7, af)));
@@ -1902,6 +1922,7 @@ function blendMech(R, tf) {
         const u = Math.max(sstep(p.w0, p.w1, tf), ua);
         _fp.lerpVectors(p.lp, p.op, u); _fq.copy(p.lq).slerp(p.oq, u); _fs.setScalar(lerp(p.ls, p.os, u));
         _fB.compose(_fp, _fq, _fs); relMatrix(p.bone, R.root, _m4).multiply(_fB); _m4.decompose(p.g.position, p.g.quaternion, p.g.scale);
+        if (p.arc && u > 0 && u < 1) { const k = Math.sin(Math.PI * u); p.g.position.addScaledVector(p.bulge, k * p.arc); if (p.flip) { _fq2.setFromAxisAngle(p.flip.ax, p.flip.a * k); p.g.quaternion.premultiply(_fq2); } }
         if (p.tur && ut > 0) p.g.quaternion.slerp(_qi, ut);
       }
       if (hk > 0) { p.g.position.lerp(HIDE.p, hk); p.g.scale.multiplyScalar(1 - hk * .99); }
@@ -3502,8 +3523,20 @@ function tfFx(e, R, prev, now) {
     emit(tmpV2.x, tmpV2.y, tmpV2.z, { vx: rand(-2, 2), vy: rand(1, 3), vz: rand(-2, 2), color: 0xe8e0d0, life: .6, size: .8, grow: 2.5, drag: 1.5, alpha: .5 });
   }
 }
+// Thresh transforms in five beats: tail, legs, body, head, arms; each one lands with a clank, the robot locks with a stomp
+function threshBeats(a, b) {
+  const S = P.bot.sc, up = b > a;
+  for (const [t, k] of [[.04, 'roar'], [.3, 'tail'], [.5, 'body'], [.7, 'head'], [.86, 'arms'], [.97, 'lock']]) {
+    if ((a < t) === (b < t)) continue;
+    const y = (up ? t : 1 - t) * 12 * S;
+    if (k === 'roar') { sfx('roar', P.x, P.z); game.shake = Math.max(game.shake, .5); continue; }
+    sfx('clank', P.x, P.z); game.shake = Math.max(game.shake, k === 'lock' ? .8 : .3);
+    for (const sd of [-1, 1]) sparks(P.x + Math.cos(P.h) * sd * 3 * S, Math.max(1, y), P.z - Math.sin(P.h) * sd * 3 * S, k === 'lock' ? 14 : 7);
+    if (k === 'lock') { sfx('crash', P.x, P.z, 18); dust(P.x, P.z, 10, 3); }
+  }
+}
 function updateTransform(dt) {
-  const m = P.model, R = m.mech, sp = dt / 1.5, prog = P.tfProg || 0;
+  const m = P.model, R = m.mech, sp = dt / (P.kind === 'thresh' ? 3 : 1.5), prog = P.tfProg || 0, tf0 = P.tf;
   if (P.tfT === undefined) { P.tfT = P.tfDir > 0 ? 1 : 0; P.afT = 0; }
   R.af = R.af || 0;
   P.tf = P.tf < P.tfT ? Math.min(P.tfT, P.tf + sp) : Math.max(P.tfT, P.tf - sp);
@@ -3518,6 +3551,7 @@ function updateTransform(dt) {
   if (P.bot.flier && P.tfDir < 0 && !P.afT) { P.vy = 0; P.py += 7 * dt; }
   if (half !== P.form) setForm(half);
   tfFx(P, R, prog, P.tfProg);
+  if (P.kind === 'thresh') threshBeats(tf0, P.tf);
   if (Math.random() < .3) smokeP(P.x + rand(-2, 2), 1 + P.tf * rand(1, 7), P.z + rand(-2, 2), 1, false, .7);
   poseMech(R, { crouch: 1 - sstep(.45, 1, P.tf), t: ms.t });
   blendMech(R, P.tf);
