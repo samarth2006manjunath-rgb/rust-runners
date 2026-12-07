@@ -124,7 +124,7 @@ body.playing #xhair{display:block}
 body.locked #xhair{left:50%!important;top:44%!important;transform:none!important}
 #xhair.hit svg{transform:scale(1.25)}
 #xhair svg{transition:transform .06s}
-#spawnp{position:absolute;right:16px;top:50%;transform:translateY(-50%);max-height:92vh;overflow-y:auto;display:none;flex-direction:column;gap:5px;pointer-events:auto;cursor:default;text-align:right}body.roam #spawnp{display:flex}#spawnp h4{margin:0 0 2px;font:400 15px 'Black Ops One';color:var(--haz)}#spawnp button{font:inherit;font-size:14px;padding:5px 10px;background:#1d1815d9;color:var(--bone);border:2px solid #45372c;cursor:pointer;text-align:right}#spawnp button:hover{border-color:var(--haz)}#spawnp button.on{border-color:var(--haz);color:var(--haz)}#spawnp small{color:var(--dim);font-size:13px}.card p.lo{color:var(--haz);font-size:14px;margin-top:6px}
+#spawnp{position:absolute;right:16px;top:50%;transform:translateY(-50%);max-height:92vh;overflow-y:auto;display:none;flex-direction:column;gap:5px;pointer-events:auto;cursor:default;text-align:right}body.roam #spawnp{display:flex}body.roam #spawnp.phide{display:none}#spawnp h4{margin:0 0 2px;font:400 15px 'Black Ops One';color:var(--haz)}#spawnp button{font:inherit;font-size:14px;padding:5px 10px;background:#1d1815d9;color:var(--bone);border:2px solid #45372c;cursor:pointer;text-align:right}#spawnp button:hover{border-color:var(--haz)}#spawnp button.on{border-color:var(--haz);color:var(--haz)}#spawnp small{color:var(--dim);font-size:13px}.card p.lo{color:var(--haz);font-size:14px;margin-top:6px}
 #help{position:absolute;right:16px;bottom:16px;color:var(--dim);font-size:15px;text-align:right}
 #cowrap{margin-top:6px;font-size:14px;color:var(--dim);display:none}#cowrap span b{color:var(--bone)}#cobar{height:8px;margin:2px 0}#cobar i{background:#b89af0}#cowrap.ready span{color:var(--haz)}#cowrap.ready #cobar i{background:var(--haz);box-shadow:0 0 10px #f2b632}
 #xhair.lock svg{transform:scale(1.35) rotate(45deg)}#xhair.lock #xc{stroke:#ff5c5c}
@@ -344,7 +344,7 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
-  volcanicus: { file: 'volcanicus.glb', sc: 4.8, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow|Weapon/, clip: 'transform_r',
+  volcanicus: { file: 'volcanicus.glb', sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow|Weapon/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
 };
@@ -943,7 +943,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Tab') { e.preventDefault(); if (locked()) dropLock(); else wantLock(); }
     if ((e.code === 'Escape' && performance.now() - (game.freeT || 0) > 400)) pauseGame();
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) setWeapon(n);
-    if (e.code === 'KeyP' && !e.repeat) { const w = $('#weps'); w.style.display = w.style.display === 'none' ? '' : 'none'; }
+    if (e.code === 'KeyP' && !e.repeat) { const w = $('#weps'); w.style.display = w.style.display === 'none' ? '' : 'none'; $('#spawnp').classList.toggle('phide', w.style.display === 'none'); }
     if (e.code === 'KeyT' && !e.repeat) toggleForm();
     if (e.code === 'KeyG' && !e.repeat) fireBarrage();
     if (e.code === 'KeyV' && !e.repeat) { game.zoomI = ((game.zoomI || 1) + 1) % 3; toast('Camera distance: ' + ['near', 'normal', 'far'][game.zoomI]); }
@@ -1017,7 +1017,7 @@ const BOT = {
   kestrel: { name: 'Kestrel', as: 'Kestrel', role: 'jet fighter', sp: 'Missile barrage', spK: 'barrage', flier: true, flySpd: [56, 88], eye: 0x8ae0ff, sc: .95, wd: .9, r: 2.4, cam: .96, carR: 2.8, carCam: 22, walk: 11, sprint: 19, dash: 42, jump: 18, jet: 50, punch: 120, reach: 10, pT: .4, armor: .64, mass: 5, crush: 2, step: .85, shDrain: .13 },
   vexis: { name: 'Vexis', as: 'Vexis', role: 'warlord', sp: '', spK: 'quake', eye: 0xff3020, sc: 1.9, wd: 1.3, r: 4.6, cam: 1.6, carR: 4, carCam: 22, walk: 7, sprint: 11, dash: 24, jump: 10, jet: 30, punch: 400, reach: 18, pT: .7, armor: .3, mass: 40, crush: 4, step: 2, shDrain: .07 },
   concord: { name: 'Concord', as: 'Concord', role: 'combiner', sp: 'Concord quake', spK: 'quake', eye: 0xfff0c0, sc: 2.3, wd: 1.3, r: 5.5, cam: 2.1, carR: 5, carCam: 24, walk: 8.5, sprint: 13, dash: 30, jump: 12, jet: 36, punch: 700, reach: 24, pT: .75, armor: .22, mass: 40, crush: 5, step: 2.4, shDrain: .05 },
-  volcanicus: { name: 'Volcanicus', as: 'Volcanicus', role: 'Dinobot combiner', sp: 'Extinction stomp', spK: 'quake', eye: 0xffa020, sc: 2.8, wd: 1.5, r: 6, cam: 2.4, carR: 6, carCam: 28, walk: 9, sprint: 14, dash: 32, jump: 13, jet: 38, punch: 900, reach: 28, pT: .8, armor: .18, mass: 55, crush: 6, step: 2.8, shDrain: .04 },
+  volcanicus: { name: 'Volcanicus', as: 'Volcanicus', role: 'Dinobot combiner', sp: 'Volcanic eruption', spK: 'erupt', eye: 0xffa020, sc: 2.8, wd: 1.5, r: 6, cam: 2.4, carR: 6, carCam: 28, walk: 9, sprint: 14, dash: 32, jump: 13, jet: 38, punch: 900, reach: 28, pT: .8, armor: .18, mass: 55, crush: 6, step: 2.8, shDrain: .04 },
 };
 Object.assign(BOT, {
   torrent: { ...BOT.rig, base: 'tank', name: 'Torrent', as: 'Torrent', role: 'siege tank', sp: 'Artillery barrage', spK: 'mortar', eye: 0xffd040, sc: 1.32, wd: 1.45, punch: 280, armor: .34, walk: 7, sprint: 11 },
@@ -4296,6 +4296,23 @@ function robotSpecial(B) {
     P.quake = true; sfx('roar');
     if (P.form === 'heli') { P.quake = false; const x = P.x, z = P.z; shockwave(x, z, 24, 300 * P.dmgMul, true, true); later(.3, () => shockwave(x, z, 38, 150 * P.dmgMul, true, true)); return; }
     if (P.py <= (P.fl || 0) + .3) P.vy = P.form === 'car' ? 14 : 17; else P.vy = -55;
+  } else if (B.spK === 'erupt') {
+    // the colossus vents: a blast ring at its feet, then lava bombs rain onto everything nearby
+    const x0 = P.x, z0 = P.z; sfx('roar'); sfx('alarm'); game.shake = Math.max(game.shake, 1.2);
+    shockwave(x0, z0, 24, 180 * P.dmgMul, true, true);
+    for (let i = 0; i < 70; i++) emit(x0 + rand(-5, 5), rand(4, 22), z0 + rand(-5, 5), { vx: rand(-12, 12), vy: rand(18, 42), vz: rand(-12, 12), color: pick([0xff4010, 0xff8a20, 0xffd060]), life: rand(.8, 1.6), size: rand(1.5, 3), grow: -1.2 });
+    const tg = foes.filter(f => f.alive && dist(f, P) < 120).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 10);
+    for (let i = 0; i < 16; i++) later(.25 + i * .11, () => {
+      if (!P || !P.alive) return;
+      P.model.mech.neck.getWorldPosition(tmpV);
+      const t = tg.length ? tg[i % tg.length] : null, a = rand(0, TAU), r = rand(10, 45);
+      const tx = (t && t.alive ? t.x : P.x + Math.sin(a) * r) + rand(-4, 4), tz = (t && t.alive ? t.z : P.z + Math.cos(a) * r) + rand(-4, 4);
+      const G = 22, T = clamp(Math.hypot(tx - tmpV.x, tz - tmpV.z) / 26, 1.2, 3);
+      const p = shoot({ x: tmpV.x, y: tmpV.y, z: tmpV.z, vx: (tx - tmpV.x) / T, vy: -tmpV.y / T + .5 * G * T, vz: (tz - tmpV.z) / T, grav: G, owner: 'p', type: 'bigshell', dmg: 140 * P.dmgMul, splash: 9, life: T + 1.5 });
+      p.mesh.scale.multiplyScalar(1.5);
+      emit(tmpV.x, tmpV.y, tmpV.z, { vx: rand(-6, 6), vy: rand(10, 20), vz: rand(-6, 6), color: 0xff6018, life: .7, size: 2.5, grow: -2 });
+      sfx('cannon', tmpV.x, tmpV.z); game.shake = Math.max(game.shake, .35);
+    });
   } else if (B.spK === 'mortar') {
     P.podT = 2.2; sfx('alarm');
     const tg = foes.filter(f => f.alive && dist(f, P) < 120).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 8);
@@ -5576,6 +5593,7 @@ function startConcord(limbs) {
   const isDino = DINO_KINDS.includes(P.kind);
   if (glbSolo(P.kind) && !isDino) { toast(P.spec.name + ' cannot combine'); return; }
   if (!ms.concordOK) { toast('Concord is not possible here yet'); return; }
+  if (P.concordT > 0) { endConcord(); return; }
   if (P.concordT) return;
   if (P.concord < 1) { toast(`Concord charging: ${Math.round(P.concord * 100)}%`); sfx('click'); return; }
   if (P.tfDir || P.hfDir || P.form === 'heli' || P.py > 1) { toast(P.bot.flier ? 'Land first (T), then combine' : 'Stand on solid ground to combine'); return; }
@@ -5645,7 +5663,7 @@ function concordStats(L, torsoBot) {
   const tb = torsoBot || {}, beam = !!tb.beam;
   const cNm = isDinoC ? 'Volcanicus' : concordName();
   const bot = { ...B0, name: cNm, as: cNm, walk: B0.walk * mv, sprint: B0.sprint * mv, dash: B0.dash * mv, jump: B0.jump * (1 + fl * .18), jet: B0.jet * (1 + fl * .25), armor: B0.armor * am,
-    sp: beam ? 'Annihilation beam' : tb.sp || B0.sp, spK: beam ? 'beam' : tb.spK || B0.spK, flier: false, heli: false, beam: false };
+    sp: isDinoC ? B0.sp : beam ? 'Annihilation beam' : tb.sp || B0.sp, spK: isDinoC ? B0.spK : beam ? 'beam' : tb.spK || B0.spK, flier: false, heli: false, beam: false };
   return { weps, bot, spd: mv, armor: 2 - am, fl };
 }
 // each limb wears its character's colours and signature parts
