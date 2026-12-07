@@ -415,12 +415,16 @@ function gaitThreshGLB(R, tf) {
   if (kb > 0) {
     const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], df = ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'];
     const breathe = Math.sin(t * 1.6) * .025;
-    glbRot(R, 'bn_chest01_02', GX, (Math.sin(ph * 2) * A * .06 + breathe) * kb);
-    glbRot(R, 'bn_chest01_02', GZ, Math.sin(ph) * A * .08 * kb);
+    const ease = (k, v, rate) => (R[k] = (R[k] || 0) + (v - (R[k] || 0)) * (1 - Math.exp(-dt * rate)));
+    const bm = ease('glbBm', s.beam || 0, 9), sg0 = ease('glbSg', s.siege || 0, 4), sv = ease('glbSv', s.salvo || 0, 7), fi = ease('glbFi', s.fire || 0, 14), kick = s.kick || 0;
+    const brace = Math.max(bm, sv, sg0 * .5);
+    glbRot(R, 'bn_chest01_02', GX, (Math.sin(ph * 2) * A * .06 + breathe + bm * .12 - sv * .15 + sg0 * .05) * kb);
+    glbRot(R, 'bn_chest01_02', GZ, (Math.sin(ph) * A * .08 + Math.sin(t * 37) * .015 * bm) * kb);
     glbRot(R, 'bn_chest01_02', GY, Math.sin(ph) * A * .06 * kb);
     for (let i = 0; i < 2; i++) {
-      const sg = i ? -1 : 1;
-      const hip = sg * Math.sin(ph) * A * .8 * kb, knee = -A * 1.2 * Math.max(0, sg * Math.cos(ph)) * kb;
+      const sg = i ? -1 : 1, sd = i ? 1 : -1;
+      const hip = sg * Math.sin(ph) * A * .8 * kb, knee = (-A * 1.2 * Math.max(0, sg * Math.cos(ph)) - brace * .25) * kb;
+      glbRot(R, ua[i], GZ, sd * brace * .12 * kb);
       glbSwing(R, ua[i], fa[i], hip);
       glbSwing(R, fa[i], df[i], knee);
       glbRot(R, df[i], GX, (hip + knee) * .7);
@@ -429,16 +433,23 @@ function gaitThreshGLB(R, tf) {
     const tl = R.glbTail || (R.glbTail = [0, 0, 0, 0]);
     let lead = clamp(-turn * .14, -.45, .45);
     for (let k = 0; k < 4; k++) { tl[k] += (lead - tl[k]) * (1 - Math.exp(-dt * (5 - k * .8))); lead = tl[k]; }
-    const wph = t * 1.5 + ph * .45, amp = .045 + A * .07;
+    const wph = t * 1.5 + ph * .45, amp = (.045 + A * .07) * (1 - brace * .6);
     for (let k = 0; k < 4; k++) {
       const yawK = Math.sin(wph - k * .75) * amp * (1 + k * .35) + tl[k] * (.6 + k * .25);
-      const pitK = (k === 0 ? A * .1 : 0) + Math.sin(ph * 2 - k * .6) * A * .035 + Math.sin(t * 1.1 - k * .5) * .012;
+      const pitK = (k === 0 ? A * .1 + brace * .12 : 0) + Math.sin(ph * 2 - k * .6) * A * .035 + Math.sin(t * 1.1 - k * .5) * .012;
       for (const n of GLB_TAIL[k]) { glbRot(R, n, GY, yawK * kb); glbRot(R, n, GX, pitK * kb); }
     }
     const bite = s.bite || 0;
-    glbRot(R, 'bn_dinoneck01_07', GY, -Math.sin(wph) * amp * .4 * kb);
-    glbRot(R, 'bn_dinoneck01_07', GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2) * kb);
-    glbRot(R, 'bn_jaw01_09', GX, (bite * .75 + .03 + Math.sin(t * 1.3) * .03) * kb);
+    // head tracks the crosshair while the beam is on
+    let ayaw = 0, apit = 0;
+    if (bm > .01 && typeof aim !== 'undefined') {
+      R.glb.worldToLocal(_gb.copy(aim)); R.glb.worldToLocal(R.glbBones.bn_dinohead01_08.getWorldPosition(_ga)); _gb.sub(_ga);
+      ayaw = clamp(Math.atan2(_gb.x, _gb.z), -.7, .7); apit = clamp(-Math.atan2(_gb.y, Math.hypot(_gb.x, _gb.z)), -.5, .6);
+    }
+    glbRot(R, 'bn_dinoneck01_07', GY, (-Math.sin(wph) * amp * .4 + ayaw * bm) * kb);
+    glbRot(R, 'bn_dinoneck01_07', GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2 + (apit + .1) * bm - sv * (.35 + kick * .25) + sg0 * .08) * kb);
+    const jaw = bite * .75 + .03 + Math.sin(t * 1.3) * .03 + bm * (.95 + Math.sin(t * 30) * .05) + fi * .55 + sv * (.15 + kick * .8);
+    glbRot(R, 'bn_jaw01_09', GX, Math.min(1.15, jaw) * kb);
     glbRot(R, 'bn_l_dinoarm01_012', GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, 'bn_r_dinoarm01_037', GX, Math.sin(t * 2.1 + 1) * .12 * kb);
   }
 }
@@ -463,6 +474,15 @@ function blendThreshGLB(R, tf) {
   const y0 = set ? glbFootY(R, set) : 0;
   gaitThreshGLB(R, tf);
   if (set) { R.glb.updateMatrixWorld(true); R.glb.position.y = R.glbY0 - (glbFootY(R, set) - y0) * THRESH_SC; }
+  const mz = P && P.model && P.model.mech === R && P.model.tur ? P.model.tur.muzzle : null;
+  if (mz) {
+    if (!mz.userData.p0) mz.userData.p0 = mz.position.clone();
+    if (tf < .5) {
+      R.glb.updateMatrixWorld(true);
+      R.glbBones.bn_jaw01_09.getWorldPosition(_ga); _gfw.set(0, 0, 1).applyQuaternion(R.glb.getWorldQuaternion(_gsq)); _ga.addScaledVector(_gfw, 1.4);
+      mz.parent.updateWorldMatrix(true, false); mz.position.copy(mz.parent.worldToLocal(_ga));
+    } else mz.position.copy(mz.userData.p0);
+  }
   return true;
 }
 sky.renderOrder = -2; scene.add(sky);
@@ -2112,7 +2132,7 @@ function poseBeast(R, s) {
     else { p.g.position.copy(p.c); p.g.quaternion.copy(_bq); }
     p.g.scale.setScalar(1);
   }
-  if (R.kind === 'thresh' && R.glb) { poseThreshGLB(R, { A: A * 1.4, ph, t, bite }, 1); blendThreshGLB(R, 0); }
+  if (R.kind === 'thresh' && R.glb) { poseThreshGLB(R, { A: A * 1.4, ph, t, bite, fire: mouseDown && P.alive ? 1 : 0, beam: P.beamT > 0 ? 1 : 0, siege: P.alt ? 1 : 0, salvo: P.alt && P.salvoT > 0 ? 1 : 0, kick: P.model.tur.kick || 0 }, 1); blendThreshGLB(R, 0); }
 }
 function shatterMech(model, vx = 0, vz = 0) {
   const R = model.mech; if (!R) return;
@@ -3611,9 +3631,9 @@ function updateCarPlayer(dt) {
   if (P.swimming) m.b.rotation.x = lerp(m.b.rotation.x, clamp(-P.vy * .05, -.35, .35), .1);
   tickRam(dt);
   if (m.mech && P.alt) blendMech(m.mech, 0);
-  if (m.mech && m.mech.beast && !P.alt) {
-    if (P.punchReq) { P.punchReq = false; beastBite(); }
-    P.biteT = Math.max(0, (P.biteT || 0) - dt);
+  if (m.mech && m.mech.beast && (!P.alt || m.mech.glb)) {
+    if (P.punchReq && !P.alt) { P.punchReq = false; beastBite(); }
+    P.biteT = Math.max(0, (P.biteT || 0) - dt); P.salvoT = Math.max(0, (P.salvoT || 0) - dt);
     const prev = P.bph || 0; P.bph = prev + vf * dt * (P.kind === 'bastion' ? .42 : .34);
     if (Math.floor(prev / Math.PI) !== Math.floor(P.bph / Math.PI) && Math.abs(vf) > 3) { dust(P.x, P.z, 3, 2); sfx('stomp', P.x, P.z); game.shake = Math.max(game.shake, .12); }
     poseBeast(m.mech, { ph: P.bph, A: clamp(Math.abs(vf) / 12, 0, 1) * .55, t: ms.t, bite: P.biteT > 0 ? Math.sin((1 - P.biteT / .7) * Math.PI) : 0 });
@@ -3905,6 +3925,7 @@ function tickSpecial(dt) {
 function spName() {
   if (!P || !P.bot) return '';
   if (P.form === 'car' && P.alt) return P.bot.beam ? 'Annihilation beam' : 'Siege salvo';
+  if (P.form === 'car' && P.kind === 'thresh') return 'Inferno beam';
   if (P.form === 'car' && P.bot.burrow) return 'Burrow strike';
   if (P.form === 'car') return P.bot.sub ? P.bot.sp : P.model.mech && P.model.mech.beast ? 'Primal roar' : 'Ram charge';
   if (P.form === 'heli' && P.bot.flier) return 'Carpet bombs';
@@ -3913,6 +3934,7 @@ function spName() {
 function comboSpecial(k) {
   P.special = 0; const D = P.dmgMul;
   if (k === 'beam') { P.beamT = 2.4; P.beamHit = new Set(); P.podT = 2.4; sfx('alarm'); sfx('shield'); toast('Annihilation beam'); game.shake = Math.max(game.shake, .6); return; }
+  if (k === 'inferno') { P.beamT = 2.4; P.beamHit = new Set(); sfx('roar', P.x, P.z); sfx('alarm'); toast('Inferno beam'); game.shake = Math.max(game.shake, .6); return; }
   if (k === 'burrow') { P.burrowT = 3.5; P.invT = Math.max(P.invT || 0, 3.5); sfx('stomp', P.x, P.z); toast('Burrowing: steer under the enemies'); return; }
   if (k === 'ram') {
     P.ramT = 1.5; P.ramHit = new Set(); P.invT = Math.max(P.invT || 0, 1.5); P.nitro = 1; sfx('dash'); sfx('alarm'); toast('Ram charge!');
@@ -3926,7 +3948,7 @@ function comboSpecial(k) {
       shoot({ x: P.x - fz * sd * 2, y: P.py - 1, z: P.z + fx * sd * 2, vx: P.vx * .8, vy: -4, vz: P.vz * .8, grav: 30, owner: 'p', type: 'bigshell', dmg: 140 * D, splash: 9, life: 6 });
     });
   } else if (k === 'salvo') {
-    P.podT = 2.4; sfx('alarm'); toast('Siege salvo');
+    P.podT = 2.4; P.salvoT = 2.6; sfx('alarm'); toast('Siege salvo');
     const tg = foes.filter(f => f.alive && dist(f, P) < 160).sort((a, b) => dist(a, P) - dist(b, P)).slice(0, 12);
     for (let i = 0; i < 12; i++) later(.15 + i * .1, () => {
       if (!P || !P.alive) return;
@@ -3952,6 +3974,7 @@ function tickRam(dt) {
 }
 function doSpecial(B) {
   if (P.form === 'car' && P.alt) return comboSpecial(B.beam ? 'beam' : 'salvo');
+  if (P.form === 'car' && P.kind === 'thresh') return comboSpecial('inferno');
   if (P.form === 'car' && B.burrow && !P.alt) return comboSpecial('burrow');
   if (P.form === 'car' && !B.sub) return comboSpecial(P.model.mech && P.model.mech.beast ? 'roar' : 'ram');
   if (P.form === 'heli' && B.flier) return comboSpecial('carpet');
@@ -6505,13 +6528,16 @@ function updateTrain(dt) {
 // purple annihilation beam: one-shots everything it touches and passes through buildings and terrain
 const BEAM = { core: null, glow: null };
 function beamTick(dt) {
-  const on = P.beamT > 0 && P.alive && ((P.form === 'car' && P.alt) || P.concordT > 0) && !P.tfDir;
+  const TB = P.kind === 'thresh' && P.form === 'car' && !P.alt;
+  const on = P.beamT > 0 && P.alive && ((P.form === 'car' && P.alt) || P.concordT > 0 || TB) && !P.tfDir;
   if (!BEAM.core) {
     const mk = (r, c, o) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 14, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.visible = false; m.userData.noFlash = true; scene.add(m); return m; };
     BEAM.core = mk(.9, 0xe8c8ff, .95); BEAM.glow = mk(2.6, 0x8a2aff, .45); BEAM.halo = mk(4.6, 0x5a10d0, .18);
   }
   if (!on) { if (BEAM.core.visible) { BEAM.core.visible = BEAM.glow.visible = BEAM.halo.visible = false; } P.beamT = 0; return; }
-  P.beamT -= dt; P.podT = Math.max(P.podT, .3);
+  P.beamT -= dt; if (!TB) P.podT = Math.max(P.podT, .3); else { P.vx *= Math.exp(-2.5 * dt); P.vz *= Math.exp(-2.5 * dt); }
+  const FB = P.kind === 'thresh';
+  BEAM.core.material.color.setHex(FB ? 0xfff2c8 : 0xe8c8ff); BEAM.glow.material.color.setHex(FB ? 0xff7a1a : 0x8a2aff); BEAM.halo.material.color.setHex(FB ? 0xd02a08 : 0x5a10d0);
   const mz = P.model.tur && P.model.tur.muzzle;
   if (P.concordT > 0 && P.model.mech) { P.model.mech.waist.getWorldPosition(tmpV); tmpV.y += 5; tmpV.x += Math.sin(P.h) * 4; tmpV.z += Math.cos(P.h) * 4; }
   else if (mz) mz.getWorldPosition(tmpV); else tmpV.set(P.x, P.py + 2, P.z);
@@ -6519,18 +6545,18 @@ function beamTick(dt) {
   const L = 520, mid = o.clone().addScaledVector(d, L / 2), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
   const pulse = 1 + .18 * Math.sin(ms.t * 40), fade = Math.min(1, P.beamT / .35, (2.4 - P.beamT) / .15 + .2);
   for (const [m, s] of [[BEAM.core, 1], [BEAM.glow, pulse], [BEAM.halo, pulse * 1.1]]) { m.visible = true; m.position.copy(mid); m.quaternion.copy(q); m.scale.set(s * fade, L, s * fade); }
-  muzzleLight.color.setHex(0xa040ff); muzzleLight.position.copy(o); muzzleLight.intensity = 6; game.shake = Math.max(game.shake, .25);
+  muzzleLight.color.setHex(FB ? 0xff8a30 : 0xa040ff); muzzleLight.position.copy(o); muzzleLight.intensity = 6; game.shake = Math.max(game.shake, .25);
   // everything in the path takes 100% of its health as damage
   for (const f of foes) {
     if (!f.alive || P.beamHit.has(f)) continue;
     const fy = f.kind === 'air' ? (f.y || 10) : (f.y || 0) + 2.5, rx = f.x - o.x, ry = fy - o.y, rz = f.z - o.z, t = rx * d.x + ry * d.y + rz * d.z;
     if (t < 0 || t > L) continue;
     const px = rx - d.x * t, py = ry - d.y * t, pz = rz - d.z * t;
-    if (Math.hypot(px, py * .6, pz) < (f.r || 1.5) + 3.5) { P.beamHit.add(f); f.noKill = false; hurt(f, Math.max(f.hp, f.max || 0) + 1, true); sparks(f.x, fy, f.z, 16); emit(f.x, fy, f.z, { vx: 0, vy: 4, vz: 0, color: 0xc070ff, life: .6, size: 3, grow: 4, alpha: .6 }); }
+    if (Math.hypot(px, py * .6, pz) < (f.r || 1.5) + 3.5) { P.beamHit.add(f); f.noKill = false; hurt(f, Math.max(f.hp, f.max || 0) + 1, true); sparks(f.x, fy, f.z, 16); emit(f.x, fy, f.z, { vx: 0, vy: 4, vz: 0, color: FB ? 0xff9040 : 0xc070ff, life: .6, size: 3, grow: 4, alpha: .6 }); }
   }
   for (const b of barrels) if (b.alive && Math.hypot(b.x - o.x - d.x * ((b.x - o.x) * d.x + (b.z - o.z) * d.z), b.z - o.z - d.z * ((b.x - o.x) * d.x + (b.z - o.z) * d.z)) < 4) killBarrel(b);
   for (let t = 6; t < L; t += 7) { const y = o.y + d.y * t; if (y < -2 || y > 120) continue; bldArea(o.x + d.x * t, Math.max(1, y), o.z + d.z * t, 4.5, 4000 * dt, true); }
-  for (let i = 0; i < 6; i++) { const t = rand(2, 260); emit(o.x + d.x * t + rand(-1.5, 1.5), o.y + d.y * t + rand(-1.5, 1.5), o.z + d.z * t + rand(-1.5, 1.5), { vx: rand(-3, 3), vy: rand(-1, 3), vz: rand(-3, 3), color: pick([0xc070ff, 0x8a2aff, 0xf0d8ff]), life: .45, size: .9, grow: -1 }); }
+  for (let i = 0; i < 6; i++) { const t = rand(2, 260); emit(o.x + d.x * t + rand(-1.5, 1.5), o.y + d.y * t + rand(-1.5, 1.5), o.z + d.z * t + rand(-1.5, 1.5), { vx: rand(-3, 3), vy: rand(-1, 3), vz: rand(-3, 3), color: pick(FB ? [0xffb040, 0xff6a1a, 0xfff0c0] : [0xc070ff, 0x8a2aff, 0xf0d8ff]), life: .45, size: .9, grow: -1 }); }
   if (Math.random() < dt * 8) sfx('cannon', o.x, o.z);
   if (P.beamT <= 0) { P.beamT = 0; muzzleLight.color.setHex(0xffd070); }
 }
