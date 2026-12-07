@@ -344,7 +344,7 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
-  volcanicus: { file: 'volcanicus.glb', sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
+  volcanicus: { file: 'volcanicus.glb', rigid: true, follow: { Sword_Bone_025: 'Bip001_R_Hand_022' }, sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
 };
@@ -358,8 +358,91 @@ function loadGLBs() {
     const hide = GLBK[k].hideRe;
     sc.traverse(n => { if (hide && (hide.test(n.name) || (n.isMesh && n.material && hide.test(n.material.name)))) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); if (GLBK[k].glow && n.material.map && n.material.emissive) { n.material.emissive.setScalar(GLBK[k].glow); n.material.emissiveMap = n.material.map; n.material.needsUpdate = true; } } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
+    if (GLBK[k].rigid) glbRigid(sc, k);
     glbData[k] = { proto: sc, clips };
   }, undefined, () => {});
+}
+// action-figure build: every vertex follows only its strongest bone, so each limb section moves as one solid
+// piece in any clip (no rubber stretching at elbows and knees), and a ball joint covers each seam
+const _rb = new THREE.Vector3(), _rc = new THREE.Vector3(), _rs = new THREE.Vector3();
+function glbRigid(sc, k) {
+  sc.traverse(n => {
+    if (!n.isSkinnedMesh) return;
+    const si = n.geometry.attributes.skinIndex, sw = n.geometry.attributes.skinWeight; if (!si || !sw) return;
+    const one = !sw.normalized ? 1 : sw.array instanceof Uint8Array ? 255 : sw.array instanceof Uint16Array ? 65535 : 1;
+    const gi = ['getX', 'getY', 'getZ', 'getW'];
+    for (let i = 0; i < si.count; i++) {
+      let b = 0, w = -1;
+      for (let j = 0; j < 4; j++) { const wj = sw[gi[j]](i); if (wj > w) { w = wj; b = si[gi[j]](i); } }
+      si.setXYZW(i, b, b, b, b); sw.setXYZW(i, one, 0, 0, 0);
+    }
+    si.needsUpdate = sw.needsUpdate = true;
+  });
+  const M = GLB_ROBOT[k]; if (!M) return;
+  const bones = {}; sc.traverse(n => { if (n.isBone) bones[n.name] = n; }); sc.updateMatrixWorld(true);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x3a3632, metalness: .55, roughness: .45 }), geo = new THREE.SphereGeometry(1, 16, 12);
+  // [joint, the bone that sets its size, share of that bone's length]
+  const J = [[M.neck, M.head, .45]];
+  for (let i = 0; i < 2; i++) J.push([M.ua[i], M.fa[i], .3], [M.fa[i], M.wr[i], .26], [M.wr[i], M.fa[i], .15], [M.th[i], M.kn[i], .26], [M.kn[i], M.ft[i], .24], [M.ft[i], M.kn[i], .15]);
+  for (const [jn, sn, f] of J) {
+    const j = bones[jn], s = bones[sn]; if (!j || !s) continue;
+    j.getWorldPosition(_rb); s.getWorldPosition(_rc); j.getWorldScale(_rs);
+    const r = _rb.distanceTo(_rc) * f / (_rs.x || 1);
+    const ball = new THREE.Mesh(geo, mat); ball.scale.setScalar(r); ball.castShadow = true; ball.userData.ball = true; ball.visible = false; j.add(ball);
+  }
+}
+// a combiner is several rigs the clips pose into one body; the robot skeleton the gait drives carries no mesh.
+// In the finished robot pose, tie every mesh bone to the robot bone whose segment it sits on, and keep only
+// ball joints that sit inside the armour
+const _rq = new THREE.Vector3(), _rp = new THREE.Vector3();
+function glbRigSetup(sc, mixer, clip, k) {
+  const act = mixer.clipAction(clip); act.reset(); act.loop = THREE.LoopOnce; act.clampWhenFinished = true; act.play(); act.time = clip.duration * .999; mixer.update(0); sc.updateMatrixWorld(true);
+  const pts = [], tv = new THREE.Vector3(), keep = new Set(), sum = new Map();
+  sc.traverse(n => {
+    if (!n.isSkinnedMesh || !n.visible) return; n.skeleton.update();
+    const c = n.geometry.attributes.position.count, si = n.geometry.attributes.skinIndex;
+    for (let i = 0; i < c; i += 2) {
+      n.boneTransform(i, tv); const p = tv.clone().applyMatrix4(n.matrixWorld); pts.push(p);
+      const b = n.skeleton.bones[si.getX(i)], s = sum.get(b) || sum.set(b, { p: new THREE.Vector3(), n: 0 }).get(b); s.p.add(p); s.n++;
+    }
+  });
+  sc.traverse(b => {
+    if (!b.userData.ball) return;
+    b.getWorldPosition(_rb); b.getWorldScale(_rs); const rw = _rs.x;
+    let near = 0, md = Infinity; for (const p of pts) { const d = p.distanceToSquared(_rb); if (d < md) md = d; if (d < rw * rw * 2.25) near++; }
+    if (Math.sqrt(md) < rw * .9 && near >= 15) keep.add(b.parent.name);
+  });
+  const M = GLB_ROBOT[k], C = GLBK[k], named = {}; sc.traverse(n => { if (n.isBone) named[n.name] = n; });
+  const segs = [[M.pelvis, M.chest], [M.chest, M.neck], [M.neck, M.head], [M.head, M.head]];
+  for (let i = 0; i < 2; i++) segs.push([M.ua[i], M.fa[i]], [M.fa[i], M.wr[i]], [M.wr[i], M.wr[i]], [M.th[i], M.kn[i]], [M.kn[i], M.ft[i]], [M.ft[i], M.ft[i]]);
+  const rt = [], depth = b => { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
+  for (const [b, s] of sum) {
+    if (named[M.pelvis] && b.name.startsWith('Bip001')) continue;
+    let bip = C.follow && C.follow[b.name];
+    if (!bip) {
+      const c = s.p.divideScalar(s.n); let best = Infinity;
+      for (const [a, z] of segs) {
+        const A = named[a], Z = named[z]; if (!A || !Z) continue;
+        A.getWorldPosition(_rp); Z.getWorldPosition(_rq); _rq.sub(_rp);
+        const L = _rq.lengthSq(), u = L > 1e-9 ? clamp(_rb.copy(c).sub(_rp).dot(_rq) / L, 0, 1) : 0, d = _rb.copy(_rp).addScaledVector(_rq, u).distanceToSquared(c);
+        if (d < best) { best = d; bip = a; }
+      }
+    }
+    if (bip) rt.push([b.name, bip, depth(b)]);
+  }
+  rt.sort((a, b) => a[2] - b[2]);
+  return { keep, rt: rt.map(r => [r[0], r[1]]) };
+}
+// after the procedural gait has moved the robot bones, carry each tied mesh bone by its robot bone's change
+const _rd = new THREE.Matrix4(), _ri = new THREE.Matrix4(), _rsv = new THREE.Vector3();
+function glbRTCapture(R) { for (const b of R.glbRTb) b.userData.rtM.copy(b.matrixWorld); for (const [m] of R.glbRT) m.userData.rtM.copy(m.matrixWorld); }
+function glbRTApply(R) {
+  for (const b of R.glbRTb) { b.updateWorldMatrix(true, false); b.userData.rtD.multiplyMatrices(b.matrixWorld, _ri.copy(b.userData.rtM).invert()); }
+  for (const [m, b] of R.glbRT) {
+    _rd.multiplyMatrices(b.userData.rtD, m.userData.rtM);
+    m.parent.updateWorldMatrix(true, false); _rd.premultiply(_ri.copy(m.parent.matrixWorld).invert());
+    _rsv.copy(m.scale); _rd.decompose(m.position, m.quaternion, m.scale); m.scale.copy(_rsv); m.updateMatrix();
+  }
 }
 function attachGLB(R) {
   const C = GLBK[R.glbK], D = glbData[R.glbK];
@@ -368,9 +451,20 @@ function attachGLB(R) {
   const sc = THREE.SkeletonUtils ? THREE.SkeletonUtils.clone(D.proto) : D.proto; if (sc.parent) sc.parent.remove(sc);
   sc.scale.setScalar(C.sc);
   const bones = {}, rest = [];
-  sc.traverse(n => { if (n.isBone) { bones[n.name] = n; rest.push([n, n.quaternion.clone(), n.position.clone()]); } });
+  const balls = [];
+  sc.traverse(n => { if (n.isBone) { bones[n.name] = n; rest.push([n, n.quaternion.clone(), n.position.clone()]); } else if (n.userData.ball) balls.push(n); });
+  R.glbBalls = balls;
   const mixer = new THREE.AnimationMixer(sc);
   const clip = D.clips[C.clip];
+  if (C.rigid && clip) {
+    if (!D.rig) D.rig = glbRigSetup(sc, mixer, clip, R.glbK);
+    for (let i = balls.length - 1; i >= 0; i--) if (!D.rig.keep.has(balls[i].parent.name)) { balls[i].parent.remove(balls[i]); balls.splice(i, 1); }
+    R.glbRT = D.rig.rt.map(([m, b]) => [bones[m], bones[b]]).filter(([m, b]) => m && b);
+    R.glbRTb = [...new Set(R.glbRT.map(r => r[1]))];
+    for (const [m] of R.glbRT) m.userData.rtM = new THREE.Matrix4();
+    for (const b of R.glbRTb) { b.userData.rtM = new THREE.Matrix4(); b.userData.rtD = new THREE.Matrix4(); }
+    mixer.stopAllAction();
+  }
   let action = null;
   if (clip) { action = mixer.clipAction(clip); action.clampWhenFinished = true; action.loop = THREE.LoopOnce; action.play(); action.time = 0; mixer.update(0); }
   R.root.parent.add(sc);
@@ -673,6 +767,8 @@ function glbJetPose(R, s, kb, dt) {
 function blendGLB(R, tf) {
   if (!R.glb) return false;
   R.glb.visible = true;
+  // the joints only read as a robot's: hide them while the parts are still separate Dinobots
+  if (R.glbBalls) for (const b of R.glbBalls) b.visible = tf > .9;
   for (const v of R.vis) v.v.visible = false;
   for (const p of R.panels) if (!p.gone) p.g.visible = false;
   if (R.xcar) for (const v of R.xcar) v.visible = false;
@@ -716,7 +812,9 @@ function blendGLB(R, tf) {
   if (R.glbC.jet) R.glb.rotation.set(R.root.rotation.x, 0, R.root.rotation.z);
   R.glb.updateMatrixWorld(true);
   const y0 = set ? glbFootY(R, set) : 0;
+  if (R.glbRT) glbRTCapture(R);
   gaitGLB(R, tf);
+  if (R.glbRT) glbRTApply(R);
   if (set) { R.glb.updateMatrixWorld(true); R.glb.position.y = R.glbY0 - (glbFootY(R, set) - y0) * R.glbC.sc; }
   const mz = P && P.model && P.model.mech === R && P.model.tur ? P.model.tur.muzzle : null;
   if (mz) {
