@@ -364,36 +364,60 @@ function glbFootY(R, set) {
   for (const n of set) { const b = R.glbBones[n]; if (!b) continue; R.glb.worldToLocal(b.getWorldPosition(_ga)); y = Math.min(y, _ga.y); }
   return y === Infinity ? 0 : y;
 }
+const GLB_TAIL = [['bn_r_thigh01_067', 'bn_l_thigh01_062'], ['bn_r_knee01_068', 'bn_l_knee01_063'], ['bn_r_foot01_069', 'bn_l_foot01_064'], ['bn_r_toe01_070', 'bn_l_toe01_065']];
+const _gfw = new THREE.Vector3();
 function gaitThreshGLB(R, tf) {
   const s = R.glbS || {}, A = s.A || 0, ph = s.ph || 0, t = s.t || 0;
   const kr = sstep(.85, 1, tf), kb = 1 - sstep(0, .15, tf);
+  // heading rate, for follow-through when turning
+  const dt = clamp(t - (R.glbLT ?? t), 0, .1); R.glbLT = t;
+  _gfw.set(0, 0, 1).applyQuaternion(R.glb.getWorldQuaternion(_gsq));
+  const yaw = Math.atan2(_gfw.x, _gfw.z), turn = dt > 0 && R.glbYaw != null ? clamp(wrapA(yaw - R.glbYaw) / dt, -4, 4) : 0; R.glbYaw = yaw;
   if (kr > 0) {
-    const sd = ['r', 'l'], th = ['bn_r_thigh01_067', 'bn_l_thigh01_062'], kn = ['bn_r_knee01_068', 'bn_l_knee01_063'], ft = ['bn_r_foot01_069', 'bn_l_foot01_064'], toe = ['bn_r_toe01_070', 'bn_l_toe01_065'];
-    const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], wr = ['bn_r_wrist01_046', 'bn_l_wrist01_021'];
-    glbRot(R, 'bn_chest01_02', GZ, Math.sin(ph) * A * .1 * kr);
-    glbRot(R, 'bn_chest01_02', GY, Math.sin(ph) * A * .18 * kr);
+    const th = ['bn_r_thigh01_067', 'bn_l_thigh01_062'], kn = ['bn_r_knee01_068', 'bn_l_knee01_063'], ft = ['bn_r_foot01_069', 'bn_l_foot01_064'];
+    const sh = ['bn_r_shoulder01_040', 'bn_l_shoulder01_015'], ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], wr = ['bn_r_wrist01_046', 'bn_l_wrist01_021'];
+    const sn = Math.sin(ph), snL = Math.sin(ph - .35), bob = Math.sin(ph * 2);
+    // punch: wind back, drive forward with the whole torso, settle
+    const pun = s.punch || 0, ps = s.pside ?? 1, psd = ps ? -1 : 1;
+    let pArm = 0, pRaise = 0, pFore = 0, pTwist = 0, pLean = 0;
+    if (pun > 0) {
+      if (pun < .3) { const k = sstep(0, 1, pun / .3); pArm = -.7 * k; pRaise = .45 * k; pFore = -.9 * k; pTwist = -.3 * k; }
+      else if (pun < .55) { const k = sstep(0, 1, (pun - .3) / .25); pArm = lerp(-.7, 1.55, k); pRaise = lerp(.45, .3, k); pFore = lerp(-.9, .35, k); pTwist = lerp(-.3, .4, k); pLean = .18 * k; }
+      else { const k = sstep(0, 1, (pun - .55) / .45); pArm = lerp(1.55, 0, k); pRaise = lerp(.3, 0, k); pFore = lerp(.35, 0, k); pTwist = lerp(.4, 0, k); pLean = lerp(.18, 0, k); }
+    }
+    // hips turn with the stepping leg, shoulders answer the other way
+    glbRot(R, 'bn_pelvis01_01', GY, sn * A * .12 * kr);
+    glbRot(R, 'bn_pelvis01_01', GZ, -sn * A * .05 * kr);
+    glbRot(R, 'bn_chest01_02', GY, (-snL * A * .3 + pTwist * psd) * kr);
+    glbRot(R, 'bn_chest01_02', GZ, snL * A * .07 * kr);
+    glbRot(R, 'bn_chest01_02', GX, (A * .14 + (s.lean || 0) * .6 + bob * A * .03 + pLean + Math.sin(t * 1.6) * .012) * kr);
     for (let i = 0; i < 2; i++) {
-      const sg = i ? -1 : 1;
-      const hip = sg * Math.sin(ph) * A * .6 * kr, knee = -A * 1.1 * Math.max(0, sg * Math.cos(ph)) * kr;
+      const sg = i ? -1 : 1, sd = i ? 1 : -1;
+      const hip = sg * sn * A * .6 * kr, knee = -A * 1.1 * Math.max(0, sg * Math.cos(ph)) * kr;
       glbSwing(R, th[i], kn[i], hip);
       glbSwing(R, kn[i], ft[i], knee);
       glbRot(R, ft[i], GX, (hip + knee) * .8);
-      let arm = -hip * .55, fore = -.15 * A * kr;
-      const pun = s.punch || 0;
-      if (pun > 0 && i === (s.pside ?? 1)) {
-        const d = pun < .3 ? -.7 * pun / .3 : pun < .55 ? lerp(-.7, 1.5, (pun - .3) / .25) : lerp(1.5, 0, (pun - .55) / .45);
-        arm += d; fore += d < 0 ? d * .8 : 0;
-      }
-      glbSwing(R, ua[i], fa[i], arm);
-      glbSwing(R, fa[i], wr[i], fore);
+      // arms swing against the legs, a beat behind, elbows folding on the forward swing
+      const swing = -sg * snL * A * .55;
+      let arm = swing, raise = .06 + A * .08, fore = -(A * .2 + Math.max(0, swing) * .7);
+      if (i === ps) { arm += pArm; raise += pRaise; fore += pFore; }
+      if (i === 1 && s.aimR) { const a = s.aimR; arm = lerp(arm, 1.35 + (s.pitch || 0), a); raise = lerp(raise, .1, a); fore = lerp(fore, .25, a); }
+      if (i === 0 && s.shield) { const a = s.shield; arm = lerp(arm, .95, a); raise = lerp(raise, -.25, a); fore = lerp(fore, -1.1, a); }
+      glbRot(R, sh[i], GZ, sd * (bob * A * .04 + raise * .3) * kr);
+      glbSwing(R, ua[i], fa[i], arm * kr);
+      glbRot(R, ua[i], GZ, sd * raise * .7 * kr);
+      glbSwing(R, fa[i], wr[i], fore * kr);
     }
-    glbRot(R, 'bn_head01_032', GX, -Math.sin(ph * 2) * A * .05 * kr);
+    // head steadies against the torso and follows the aim
+    glbRot(R, 'bn_neck01_031', GY, snL * A * .22 * kr - pTwist * psd * .5 * kr);
+    glbRot(R, 'bn_head01_032', GX, (-bob * A * .04 - (s.pitch || 0) * .3 - A * .1) * kr);
   }
   if (kb > 0) {
     const ua = ['bn_r_upperarm01_041', 'bn_l_upperarm01_016'], fa = ['bn_r_forearm01_042', 'bn_l_forearm01_017'], df = ['bn_r_dino_foot01_043', 'bn_l_dino_foot01_020'];
     const breathe = Math.sin(t * 1.6) * .025;
     glbRot(R, 'bn_chest01_02', GX, (Math.sin(ph * 2) * A * .06 + breathe) * kb);
     glbRot(R, 'bn_chest01_02', GZ, Math.sin(ph) * A * .08 * kb);
+    glbRot(R, 'bn_chest01_02', GY, Math.sin(ph) * A * .06 * kb);
     for (let i = 0; i < 2; i++) {
       const sg = i ? -1 : 1;
       const hip = sg * Math.sin(ph) * A * .8 * kb, knee = -A * 1.2 * Math.max(0, sg * Math.cos(ph)) * kb;
@@ -401,10 +425,18 @@ function gaitThreshGLB(R, tf) {
       glbSwing(R, fa[i], df[i], knee);
       glbRot(R, df[i], GX, (hip + knee) * .7);
     }
-    const sway = Math.sin(t * 1.8) * (.06 + A * .22) * kb;
-    glbRot(R, 'bn_r_thigh01_067', GY, sway); glbRot(R, 'bn_l_thigh01_062', GY, sway);
-    glbRot(R, 'bn_r_knee01_068', GY, sway * 1.4); glbRot(R, 'bn_l_knee01_063', GY, sway * 1.4);
+    // tail: a wave that travels root to tip, grows toward the tip, and trails behind on turns
+    const tl = R.glbTail || (R.glbTail = [0, 0, 0, 0]);
+    let lead = clamp(-turn * .14, -.45, .45);
+    for (let k = 0; k < 4; k++) { tl[k] += (lead - tl[k]) * (1 - Math.exp(-dt * (5 - k * .8))); lead = tl[k]; }
+    const wph = t * 1.5 + ph * .45, amp = .045 + A * .07;
+    for (let k = 0; k < 4; k++) {
+      const yawK = Math.sin(wph - k * .75) * amp * (1 + k * .35) + tl[k] * (.6 + k * .25);
+      const pitK = (k === 0 ? A * .1 : 0) + Math.sin(ph * 2 - k * .6) * A * .035 + Math.sin(t * 1.1 - k * .5) * .012;
+      for (const n of GLB_TAIL[k]) { glbRot(R, n, GY, yawK * kb); glbRot(R, n, GX, pitK * kb); }
+    }
     const bite = s.bite || 0;
+    glbRot(R, 'bn_dinoneck01_07', GY, -Math.sin(wph) * amp * .4 * kb);
     glbRot(R, 'bn_dinoneck01_07', GX, (-Math.sin(ph * 2) * A * .1 - breathe - bite * .2) * kb);
     glbRot(R, 'bn_jaw01_09', GX, (bite * .75 + .03 + Math.sin(t * 1.3) * .03) * kb);
     glbRot(R, 'bn_l_dinoarm01_012', GX, Math.sin(t * 2.1) * .12 * kb); glbRot(R, 'bn_r_dinoarm01_037', GX, Math.sin(t * 2.1 + 1) * .12 * kb);
@@ -1976,7 +2008,7 @@ function poseMech(R, s) {
   }
   R.neck.rotation.set(-(s.pitch || 0) * .35 - cr * .3, 0, 0);
   if (R.gun) R.gun.position.y = -1.3 + (s.kick || 0) * .35;
-  if (R.kind === 'thresh') { attachThreshGLB(R); poseThreshGLB(R, { A: (s.amp || 0) * 1.4, ph: s.ph, t: s.t, punch: s.punch, pside: s.pside }, 0); }
+  if (R.kind === 'thresh') { attachThreshGLB(R); poseThreshGLB(R, { A: (s.amp || 0) * 1.4, ph: s.ph, t: s.t, punch: s.punch, pside: s.pside, aimR: s.aimR, pitch: s.pitch, shield: s.shield, lean: s.lean }, 0); }
 }
 // G1-style transformation: the robot skeleton folds up inside the vehicle and every panel rides a limb,
 // so the vehicle unfolds on hinges instead of pieces flying apart. A third "siege" pose lies the robot low
