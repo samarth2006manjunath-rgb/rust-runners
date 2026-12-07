@@ -242,6 +242,7 @@ body.cine #hud,body.cine #xhair{display:none!important}
 </section>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 'use strict';
@@ -307,6 +308,77 @@ const skyG = new THREE.SphereGeometry(470, 24, 14);
   skyG.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
 }
 const sky = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
+
+// ─── Thresh GLB model ───
+let threshGLBData = null;
+const THRESH_SC = 6.6;
+const THRESH_BONE_MAP = [
+  ['bn_pelvis01_01','hips'],['bn_chest01_02','waist'],['bn_neck01_031','neck'],
+  ['bn_l_shoulder01_015','sh0'],['bn_r_shoulder01_040','sh1'],
+  ['bn_l_upperarm01_016','armU0'],['bn_r_upperarm01_041','armU1'],
+  ['bn_l_forearm01_017','armF0'],['bn_r_forearm01_042','armF1'],
+  ['bn_l_thigh01_062','hip0'],['bn_r_thigh01_067','hip1'],
+  ['bn_l_knee01_063','knee0'],['bn_r_knee01_068','knee1'],
+  ['bn_l_foot01_064','ankle0'],['bn_r_foot01_069','ankle1'],
+];
+function _tgb(R, k) {
+  if (k === 'hips') return R.hips; if (k === 'waist') return R.waist; if (k === 'neck') return R.neck;
+  const i = k.endsWith('0') ? 0 : 1;
+  if (k.startsWith('sh')) return R.sh[i]; if (k.startsWith('armU')) return R.armU[i];
+  if (k.startsWith('armF')) return R.armF[i]; if (k.startsWith('hip')) return R.hip[i];
+  if (k.startsWith('knee')) return R.knee[i]; if (k.startsWith('ankle')) return R.ankle[i];
+  return null;
+}
+const _tQ = new THREE.Quaternion(), _tE = new THREE.Euler();
+function loadThreshGLB() {
+  if (typeof THREE.GLTFLoader === 'undefined') return;
+  new THREE.GLTFLoader().load('thresh.glb', gltf => {
+    const sc = gltf.scene;
+    sc.traverse(n => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; } });
+    const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
+    threshGLBData = { proto: sc, clips };
+    console.log('Thresh GLB loaded:', gltf.animations.map(a=>a.name));
+  }, undefined, () => {});
+}
+function attachThreshGLB(R) {
+  if (!threshGLBData || R.glb) return;
+  const sc = threshGLBData.proto; if (sc.parent) sc.parent.remove(sc);
+  sc.scale.setScalar(THRESH_SC);
+  const bones = {}, restQ = {};
+  sc.traverse(n => { if (n.isBone) { bones[n.name] = n; restQ[n.name] = n.quaternion.clone(); } });
+  const mixer = new THREE.AnimationMixer(sc);
+  const toAlt = threshGLBData.clips['transform_to_alt'];
+  let action = null;
+  if (toAlt) { action = mixer.clipAction(toAlt); action.clampWhenFinished = true; action.loop = THREE.LoopOnce; action.play(); action.time = 0; mixer.update(0); }
+  R.root.parent.add(sc);
+  R.glb = sc; R.glbMixer = mixer; R.glbAction = action;
+  R.glbBones = bones; R.glbRestQ = restQ;
+  R.glbClips = threshGLBData.clips;
+}
+function poseThreshGLB(R) {
+  if (!R.glb) return;
+  for (const [gn, gk] of THRESH_BONE_MAP) {
+    const gb = R.glbBones[gn], gm = _tgb(R, gk);
+    if (!gb || !gm) continue;
+    _tE.copy(gm.rotation);
+    _tQ.setFromEuler(_tE);
+    gb.quaternion.copy(R.glbRestQ[gn]).multiply(_tQ);
+  }
+}
+function blendThreshGLB(R, tf) {
+  if (!R.glb) return false;
+  R.glb.visible = true;
+  for (const v of R.vis) v.v.visible = false;
+  for (const p of R.panels) if (!p.gone) p.g.visible = false;
+  if (R.xcar) for (const v of R.xcar) v.visible = false;
+  if (R.glbAction && R.glbClips['transform_to_alt']) {
+    R.glbAction.stop(); R.glbAction.reset();
+    R.glbAction.clampWhenFinished = true; R.glbAction.loop = THREE.LoopOnce;
+    R.glbAction.time = tf * R.glbClips['transform_to_alt'].duration;
+    R.glbAction.play(); R.glbMixer.update(0);
+  }
+  return true;
+}
 sky.renderOrder = -2; scene.add(sky);
 const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(22, 32), new THREE.MeshBasicMaterial({ color: 0xffe6b0, fog: false, depthWrite: false }));
 sunDisc.renderOrder = -1; scene.add(sunDisc);
@@ -1804,6 +1876,7 @@ function buildMech(o = {}) {
   mechExtras(KK, R, color, o.armC);
   if (B.gsc) g.scale.setScalar(B.gsc);
   poseMech(R, { crouch: 1 }); blendMech(R, 0);
+  if (KK === 'thresh') attachThreshGLB(R);
   const model = { g, b, turs: [tur], tur, parts, wheels, r: B.carR, cam: B.carCam, mech: R };
   model.meshes = collectMeshes(g);
   return model;
@@ -1851,6 +1924,7 @@ function poseMech(R, s) {
   }
   R.neck.rotation.set(-(s.pitch || 0) * .35 - cr * .3, 0, 0);
   if (R.gun) R.gun.position.y = -1.3 + (s.kick || 0) * .35;
+  if (R.kind === 'thresh') { attachThreshGLB(R); poseThreshGLB(R); }
 }
 // G1-style transformation: the robot skeleton folds up inside the vehicle and every panel rides a limb,
 // so the vehicle unfolds on hinges instead of pieces flying apart. A third "siege" pose lies the robot low
@@ -1895,6 +1969,7 @@ function blendMech(R, tf) {
   const hf = R.hf || 0, af = R.af || 0, key = tf + hf * 7 + af * 13;
   if (tf === 0 && hf === 0 && key === R.lastTf) return;
   R.lastTf = key;
+  if (R.kind === 'thresh' && R.glb && blendThreshGLB(R, tf)) return;
   const hk = hf > 0 ? sstep(0, .6, hf) : 0;
   R.hips.rotation.x = R.hips.rotation.z = 0; R.hips.position.z = 0; R.sk.scale.setScalar(R.sc);
   if (tf <= 0 && af <= 0) {
@@ -2863,7 +2938,7 @@ function killFoe(f) {
   if (f.flashT > 0) setFlash(f.model, false);
   if (f.bar) f.bar.g.visible = false;
   if (ms && !ms.ended) { ms.kills++; ms.score += f.pts; if (ms.def.onKill) ms.def.onKill(ms, f); }
-  if (P && P.alive && P.canMech && !P.concordT) P.concord = Math.min(1, (P.concord || 0) + (f.pts || 0) / 2500);
+  if (P && P.alive && P.canMech && !P.concordT && P.kind !== 'thresh') P.concord = Math.min(1, (P.concord || 0) + (f.pts || 0) / 2500);
   if (f.parent) f.parent.kids--;
   if (f.kind === 'foot') {
     dyn.remove(f.model.g);
@@ -5104,6 +5179,7 @@ function updateHeli(dt) {
 const CONCORD_T = 60, CA = 5.4, _cq = new THREE.Quaternion(), _cq2 = new THREE.Quaternion(), _ce = new THREE.Euler(), _cv = new THREE.Vector3(), _cv2 = new THREE.Vector3();
 function startConcord(limbs) {
   if (!P || !P.alive || !ms || ms.ended || game.state !== 'play') return;
+  if (P.kind === 'thresh') { toast('Thresh cannot combine'); return; }
   if (!ms.concordOK) { toast('Concord is not possible here yet'); return; }
   if (P.concordT) return;
   if (P.concord < 1) { toast(`Concord charging: ${Math.round(P.concord * 100)}%`); sfx('click'); return; }
@@ -6797,7 +6873,7 @@ function hudForm() {
   { const spl = sw.querySelector('span'); if (spl && P && P.bot) spl.innerHTML = `${spName()} <b>G</b>`; }
   if (!P || !P.canMech) { el.style.display = sw.style.display = 'none'; return; }
   el.style.display = sw.style.display = 'block';
-  const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT ? ' · <b>C</b> Concord' : '');
+  const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && P.kind !== 'thresh' ? ' · <b>C</b> Concord' : '');
   const fl = P.bot.flier ? (mouseLook() && locked() ? `<b>Mouse</b> steer · <b>W</b>/<b>S</b> throttle · <b>A</b>/<b>D</b> roll · <b>Shift</b> boost · <b>T</b> drop as a robot · <b>G</b> ${P.bot.sp.toLowerCase()}` : `<b>T</b> drop as a robot · <b>Space</b> climb · <b>Q</b> dive · <b>Shift</b> boost · <b>G</b> ${P.bot.sp.toLowerCase()}`) + ex : '';
   el.innerHTML = P.tfDir || P.hfDir ? 'Transforming…' : P.form === 'heli' && fl ? fl : P.form === 'heli' ? '<b>T</b> land as Rook · <b>F</b> land as a truck · <b>Space</b> climb · <b>Q</b> descend · <b>Shift</b> boost · <b>G</b> rockets' : P.concordT > 0 ? 'Concord · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield · <b>G</b> quake' : P.form === 'robot' ? (P.bot.flier ? '<b>T</b> take off' : P.bot.beast ? '<b>T</b> beast form' : '<b>T</b> drive') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield' + ex : (P.alt ? '<b>Siege mode</b> · ' : '') + `<b>T</b> stand up as ${P.bot.as}` + (P.bot.beast ? ' · <b>RMB</b> ' + (P.kind === 'bastion' ? 'gore' : 'bite') : '') + ex;
 }
@@ -6818,7 +6894,7 @@ function updateHud(dt) {
     if (boss) $('#bossname').textContent = boss.s.name || 'The Behemoth';
     if (P.canMech) { $('#spfill').style.width = (P.special * 100) + '%'; $('#spwrap').classList.toggle('ready', P.special >= 1); }
     if (boss) $('#bossfill').style.width = (boss.hp / boss.max * 100) + '%';
-    const cw = $('#cowrap'); cw.style.display = P.canMech && ms.concordOK ? 'block' : 'none';
+    const cw = $('#cowrap'); cw.style.display = P.canMech && ms.concordOK && P.kind !== 'thresh' ? 'block' : 'none';
     $('#cofill').style.width = ((P.concordT > 0 ? P.concordT / CONCORD_T : P.concordT < 0 ? 1 : P.concord || 0) * 100) + '%'; cw.classList.toggle('ready', P.concord >= 1 && !P.concordT);
   }
   drawMini();
@@ -7062,6 +7138,7 @@ function uwBegin() {
 function uwEnd() { scene.fog.color.copy(UW.fog); scene.background.copy(UW.bg); scene.fog.near = UW.near; scene.fog.far = UW.far; sky.visible = true; sunDisc.visible = true; }
 enterMenu('title');
 $('#boot').remove();
+loadThreshGLB();
 requestAnimationFrame(frame);
 window.__rr = { game, get P() { return P; }, get ms() { return ms; }, get foes() { return foes; }, startMission, MISSIONS, keys };
 }
