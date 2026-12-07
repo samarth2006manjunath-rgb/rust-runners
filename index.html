@@ -344,7 +344,7 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
-  volcanicus: { file: 'volcanicus.glb', rigid: true, follow: { Sword_Bone_025: 'Bip001_R_Hand_022' }, sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
+  volcanicus: { file: 'volcanicus.glb', retarget: true, follow: { Sword_Bone_025: 'Bip001_R_Hand_022' }, sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
 };
@@ -358,7 +358,7 @@ function loadGLBs() {
     const hide = GLBK[k].hideRe;
     sc.traverse(n => { if (hide && (hide.test(n.name) || (n.isMesh && n.material && hide.test(n.material.name)))) n.visible = false; if (n.isMesh && /^Shadow/.test(n.name)) n.visible = false; else if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; n.frustumCulled = false; if (n.isSkinnedMesh) n.material.skinning = true; if (GLBK[k].metal != null && n.material.metalness > GLBK[k].metal) n.material.metalness = GLBK[k].metal; if (GLBK[k].lift && n.material.map) n.material.color.setScalar(GLBK[k].lift); if (GLBK[k].glow && n.material.map && n.material.emissive) { n.material.emissive.setScalar(GLBK[k].glow); n.material.emissiveMap = n.material.map; n.material.needsUpdate = true; } } });
     const clips = {}; for (const c of gltf.animations) clips[c.name] = c;
-    if (GLBK[k].rigid) glbRigid(sc, k);
+    glbRigid(sc, k);
     glbData[k] = { proto: sc, clips };
   }, undefined, () => {});
 }
@@ -412,7 +412,8 @@ function glbRigSetup(sc, mixer, clip, k) {
     let near = 0, md = Infinity; for (const p of pts) { const d = p.distanceToSquared(_rb); if (d < md) md = d; if (d < rw * rw * 2.25) near++; }
     if (Math.sqrt(md) < rw * .9 && near >= 15) keep.add(b.parent.name);
   });
-  const M = GLB_ROBOT[k], C = GLBK[k], named = {}; sc.traverse(n => { if (n.isBone) named[n.name] = n; });
+  const M = GLB_ROBOT[k], C = GLBK[k], named = {};
+  if (!C.retarget) return { keep, rt: [] }; sc.traverse(n => { if (n.isBone) named[n.name] = n; });
   const segs = [[M.pelvis, M.chest], [M.chest, M.neck], [M.neck, M.head], [M.head, M.head]];
   for (let i = 0; i < 2; i++) segs.push([M.ua[i], M.fa[i]], [M.fa[i], M.wr[i]], [M.wr[i], M.wr[i]], [M.th[i], M.kn[i]], [M.kn[i], M.ft[i]], [M.ft[i], M.ft[i]]);
   const rt = [], depth = b => { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
@@ -456,13 +457,15 @@ function attachGLB(R) {
   R.glbBalls = balls;
   const mixer = new THREE.AnimationMixer(sc);
   const clip = D.clips[C.clip];
-  if (C.rigid && clip) {
+  if (clip && (balls.length || C.retarget)) {
     if (!D.rig) D.rig = glbRigSetup(sc, mixer, clip, R.glbK);
     for (let i = balls.length - 1; i >= 0; i--) if (!D.rig.keep.has(balls[i].parent.name)) { balls[i].parent.remove(balls[i]); balls.splice(i, 1); }
-    R.glbRT = D.rig.rt.map(([m, b]) => [bones[m], bones[b]]).filter(([m, b]) => m && b);
-    R.glbRTb = [...new Set(R.glbRT.map(r => r[1]))];
-    for (const [m] of R.glbRT) m.userData.rtM = new THREE.Matrix4();
-    for (const b of R.glbRTb) { b.userData.rtM = new THREE.Matrix4(); b.userData.rtD = new THREE.Matrix4(); }
+    if (D.rig.rt.length) R.glbRT = D.rig.rt.map(([m, b]) => [bones[m], bones[b]]).filter(([m, b]) => m && b);
+    if (R.glbRT) {
+      R.glbRTb = [...new Set(R.glbRT.map(r => r[1]))];
+      for (const [m] of R.glbRT) m.userData.rtM = new THREE.Matrix4();
+      for (const b of R.glbRTb) { b.userData.rtM = new THREE.Matrix4(); b.userData.rtD = new THREE.Matrix4(); }
+    }
     mixer.stopAllAction();
   }
   let action = null;
