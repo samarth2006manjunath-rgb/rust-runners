@@ -171,7 +171,7 @@ body.cine #hud,body.cine #xhair{display:none!important}
     <h1>Rust<span>Runners</span></h1>
     <p>Machines that drive. Machines that stand. A war that followed them home.</p>
     <button class="btn big" data-go="mode">Hit the road</button>
-    <div class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> drive · <b>Mouse</b> aim the turret · <b>Click</b> fire · <b>1</b>–<b>4</b> or wheel: weapons · <b>Shift</b> nitro · <b>Space</b> handbrake · <b>T</b> transform · <b>Esc</b> pause · <b>M</b> sound · <b>N</b> music</div>
+    <div class="keys"><b>W</b><b>A</b><b>S</b><b>D</b> drive · <b>Mouse</b> aim the turret · <b>Click</b> fire · <b>1</b>–<b>4</b> or wheel: weapons · <b>Shift</b> nitro · <b>Space</b> handbrake · <b>T</b> transform · <b>Esc</b> pause · <b>P</b> toolbar · <b>M</b> sound · <b>N</b> music</div>
   </div>
 </section>
 
@@ -323,7 +323,7 @@ const GLBK = {
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
   mirehulk: { file: 'sludge.glb', solo: true, beastSp: 'quake', sc: 10, metal: .15, lift: 1.5, glow: .15, hideRe: /Symbol/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_026', 'Bip001_L_Toe0_08'], b: ['Bone_Cap_L_067', 'Bone_Cap_R_097', 'Bone_Leg_L_04_016', 'Bone_Leg_R_04_034'] }, mouth: 'dummy_attack_long_02_0108', mo: .8, gunR: 'dummy_attack_long_01_095',
-    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .75, square: [.65, .9], arms: [[.25, -1, .12], [.12, -.75, .6]],
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .75, square: [1.55, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     // beast: robot arms are the front legs, a separate chain the hind legs; the tail is two overlapping halves, the neck a three-bone chain
     quad: { chest: 'Bip001_Spine1_041', head: 'Bone_Brain_0106', jaw: 'Bone_Mouth_0107', neck: ['Bone_Neck_01_0103', 'Bone_Neck_02_0104', 'Bone_Neck_03_0105'], slow: .75,
       tail: [['Bone_Tail_L_01_018', 'Bone_Tail_R_01_036'], ['Bone_Tail_L_02_019', 'Bone_Tail_R_02_037'], ['Bone_Tail_L_03_020', 'Bone_Tail_R_03_038'], ['Bone_Tail_L_04_021', 'Bone_Tail_R_04_039']],
@@ -339,7 +339,7 @@ const GLBK = {
   // jet: tf=0 flies, the belly drops to the ground line; the robot borrows the model's own strike, aim, dash and idle clips
   nightglass: { file: 'nightglass.glb', jet: true, sc: 5.8, metal: .15, lift: 1.45, glow: .28, clip: 'transform_r_Garage', bY: .86, feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_08'], b: null }, mouth: 'Bone_Fighter_F_03_098', mo: 1.5, gunR: 'dummy_attack_long_R_01_093', hideRe: /^Symbol/, square: [1.01, 0], arms: [[.25, -1, .12], [.12, -.75, .6]], gaitA: .7,
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' } },
-  skyrend: { file: 'swoop.glb', solo: true, ptero: true, sc: 6.5, metal: .15, lift: 1.5, glow: .15, hideRe: /Symbol/, clip: 'transform_r',
+  skyrend: { file: 'swoop.glb', solo: true, ptero: true, sc: 6.5, metal: .15, lift: 1.6, glow: .25, hideRe: /Symbol/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_020', 'Bip001_L_Toe0_07'], b: null }, mouth: 'beak_085', mo: 1.2, gunR: 'dummy_attack_long_01_069',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
@@ -937,12 +937,13 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyC' && !e.repeat) startConcord();
     if (e.code === 'KeyH' && !e.repeat && P && P.alive && P.horn >= 0) sfx('horn', undefined, undefined, P.horn);
     if (e.code === 'Tab') { e.preventDefault(); if (locked()) dropLock(); else wantLock(); }
-    if ((e.code === 'Escape' && performance.now() - (game.freeT || 0) > 400) || e.code === 'KeyP') pauseGame();
+    if ((e.code === 'Escape' && performance.now() - (game.freeT || 0) > 400)) pauseGame();
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code); if (n >= 0) setWeapon(n);
+    if (e.code === 'KeyP' && !e.repeat) { const w = $('#weps'); w.style.display = w.style.display === 'none' ? '' : 'none'; }
     if (e.code === 'KeyT' && !e.repeat) toggleForm();
     if (e.code === 'KeyG' && !e.repeat) fireBarrage();
     if (e.code === 'KeyV' && !e.repeat) { game.zoomI = ((game.zoomI || 1) + 1) % 3; toast('Camera distance: ' + ['near', 'normal', 'far'][game.zoomI]); }
-  } else if (game.state === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) resumeGame();
+  } else if (game.state === 'pause' && e.code === 'Escape') resumeGame();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('mousemove', e => {
