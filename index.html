@@ -322,8 +322,8 @@ const GLBK = {
       neck: 'Bone_Neck_001_064', head: 'Bone_Head_067', jaw: 'Bone_Mouth_068', arms: ['Bone_WHand_L_01_071', 'Bone_WHand_R_01_076'] } },
   bastion: { file: 'bastion.glb', solo: true, sc: 7.1, metal: .15, lift: 1.6, clip: 'transform_r', feet: { r: ['Bip001_R_Toe0_021', 'Bip001_L_Toe0_07'], b: ['Point_R_Fnail003_016', 'Point_R_LFnail003_030', 'Point_L_RBnail07_050', 'Point_L_RBnail08_051', 'Point_R_LBnail09_072', 'Point_R_LBnail10_073'] }, mouth: 'dummy_lazer_L_084', mo: 1.2 },
   mirehulk: { file: 'sludge.glb', solo: true, beastSp: 'quake', sc: 10, metal: .15, lift: 1.5, glow: .15, hideRe: /Symbol/, clip: 'transform_r',
-    feet: { r: ['Bip001_R_Toe0_026', 'Bip001_L_Toe0_08'], b: ['Bone_Cap_L_067', 'Bone_Cap_R_097', 'Bone_Leg_L_04_016', 'Bone_Leg_R_04_034'] }, mouth: 'dummy_attack_long_02_0108', mo: .8, gunR: 'dummy_attack_long_01_095',
-    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .75, square: [1.55, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
+    feet: { r: ['Bip001_R_Toe0_026', 'Bip001_L_Toe0_08'], b: ['Bone_Cap_L_067', 'Bone_Cap_R_097', 'Bone_Leg_L_04_016', 'Bone_Leg_R_04_034'] }, mouth: 'dummy_attack_long_02_0108', mo: .8, gunR: 'Bip001_R_Hand_074',
+    clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .75, square: [.78, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     // beast: robot arms are the front legs, a separate chain the hind legs; the tail is two overlapping halves, the neck a three-bone chain
     quad: { chest: 'Bip001_Spine1_041', head: 'Bone_Brain_0106', jaw: 'Bone_Mouth_0107', neck: ['Bone_Neck_01_0103', 'Bone_Neck_02_0104', 'Bone_Neck_03_0105'], slow: .75,
       tail: [['Bone_Tail_L_01_018', 'Bone_Tail_R_01_036'], ['Bone_Tail_L_02_019', 'Bone_Tail_R_02_037'], ['Bone_Tail_L_03_020', 'Bone_Tail_R_03_038'], ['Bone_Tail_L_04_021', 'Bone_Tail_R_04_039']],
@@ -5601,6 +5601,13 @@ function startConcord(limbs) {
   P.ca.limbs = limbs; P.ca.st = concordStats(limbs, P.bot);
   poseMech(cm.mech, { t: 0 }); blendMech(cm.mech, 1); cm.g.position.set(P.x, 0, P.z); cm.g.rotation.y = P.h; cm.g.visible = false; dyn.add(cm.g);
   cm.g.updateMatrixWorld(true); P.cm = cm;
+  if (isDino && cm.mech.glb) {
+    // the model carries its own merge: scrub its transform clip from four Dinobots to the colossus
+    P.ca.dur = cm.mech.glbClip ? cm.mech.glbClip.duration : CA; P.concordT = -P.ca.dur;
+    poseMech(cm.mech, { t: 0 }); blendMech(cm.mech, 0); cm.g.visible = true; P.model.g.visible = false;
+    banner('Volcanicus', 'Dinobots, merge!'); sfx('transform'); sfx('alarm'); hudForm();
+    return;
+  }
   const C = cm.mech, mid = (a, b, k) => { a.getWorldPosition(_cv); b.getWorldPosition(_cv2); return _cv.clone().lerp(_cv2, k); };
   _cq.setFromEuler(_ce.set(0, P.h, 0));
   const down = _cq.clone().multiply(_cq2.setFromEuler(_ce.set(Math.PI / 2, 0, 0))), up = _cq.clone().multiply(_cq2.setFromEuler(_ce.set(-Math.PI / 2, 0, 0)));
@@ -5775,7 +5782,17 @@ function tickConcord(dt) {
   }
   if (!P.concordT) return;
   if (P.concordT < 0) {
-    const A = P.ca; A.t += dt; P.concordT = A.t - CA; const t = A.t;
+    const A = P.ca; A.t += dt; const dur = A.dur || CA; P.concordT = Math.min(-1e-4, A.t - dur); const t = A.t;
+    if (A.dur) {
+      const cm = P.cm, k = clamp(t / dur, 0, 1);
+      cm.g.position.set(P.x, 0, P.z); cm.g.rotation.set(0, P.h, 0);
+      poseMech(cm.mech, { t }); blendMech(cm.mech, k);
+      if (Math.random() < .5) emit(P.x + rand(-8, 8), rand(1, 24), P.z + rand(-8, 8), { vx: 0, vy: 6, vz: 0, color: pick([0xfff0c0, 0xffb050]), life: .6, size: 1.2, grow: -1.5 });
+      if (k > .5 && !A.mid) { A.mid = true; sfx('clank', P.x, P.z); game.shake = Math.max(game.shake, .8); }
+      if (t < dur) return;
+    }
+    const pm = P.model;
+    if (!A.dur) {
     // 1. the squad drives in and stands in a ring
     const walk = sstep(0, 1.4, t), fold = 1 - sstep(1.4, 2.5, t);
     for (const s of P.squad) {
@@ -5793,7 +5810,7 @@ function tickConcord(dt) {
       }
     }
     // the player folds too and becomes the torso
-    const pm = P.model, PR = pm.mech, ptf = Math.min(A.tf0, fold);
+    const PR = pm.mech, ptf = Math.min(A.tf0, fold);
     if (t < 2.6) { poseMech(PR, { t, crouch: 1 - sstep(.45, 1, ptf) }); const prev = A.ptf ?? A.tf0; A.ptf = ptf; blendMech(PR, ptf); if (t > 1.4) tfFx(P, PR, prev, ptf); pm.g.position.set(P.x, 0, P.z); pm.g.rotation.set(0, P.h, 0); }
     else {
       const u = sstep(2.9, 4.4, t); placePiece(pm.g, P.x, P.z, P.h, A.torso, u, 4);
@@ -5808,8 +5825,9 @@ function tickConcord(dt) {
       }
       const k = sstep(4.5, CA, t); poseMech(P.cm.mech, { t, crouch: 1 - k }); P.cm.g.scale.setScalar(lerp(.94, 1, k));
     }
-    if (t >= CA) {
-      for (const s of P.squad) dyn.remove(s.model.g);
+    }
+    if (t >= dur) {
+      if (P.squad) for (const s of P.squad) dyn.remove(s.model.g);
       P.squad = null; pm.g.visible = true; dyn.remove(pm.g);
       const cm = P.cm; P.cm = null; cm.g.scale.setScalar(1);
       const CS = A.st; P.model = cm; P.bot = CS.bot; P.botSpec = { name: CS.bot.name, hp: P.max, mass: CS.bot.mass, armor: CS.bot.armor * P.carSpec.armor };
