@@ -5622,7 +5622,7 @@ function startConcord(limbs) {
 // ---------- Concord builder: pick which four squad members become the limbs ----------
 const CC_DEFAULT = { arms: ['muscle', 'buggy'], legs: ['rig', 'pickup'] };
 const concordName = () => (save.concordName || '').trim() || 'Concord';
-const ccAvail = () => Object.keys(CARS).filter(k => !(k === 'rook' && typeof rookLocked === 'function' && rookLocked()));
+const ccAvail = () => Object.keys(CARS).filter(k => k !== 'volcanicus' && !(k === 'rook' && typeof rookLocked === 'function' && rookLocked()));
 const ccHex = c => '#' + (c >>> 0).toString(16).padStart(6, '0');
 const FLY_K = k => !!(BOT[k] && (BOT[k].flier || BOT[k].heli));
 function concordStats(L, torsoBot) {
@@ -5769,7 +5769,7 @@ function placePiece(g, x, z, h, slot, u, arc) {
 }
 function tickConcord(dt) {
   if (!P) return;
-  if (P.alive && P.canMech && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) && !P.concordT && ms && ms.concordOK && !ms.ended && game.mode !== 'story' && P.concord < 1) {
+  if (P.alive && P.canMech && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) && !P.concordT && ms && ms.concordOK && !ms.ended && (game.mode !== 'story' || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) && P.concord < 1) {
     P.concord = Math.min(1, P.concord + dt / 40);
     if (P.concord >= 1) { toast('Concord ready: press C'); hudForm(); }
   }
@@ -7062,7 +7062,7 @@ function startDef(def) {
   setBound(def.zone === 'open' ? 520 : 300);
   buildWorld(def.seed, { roads: def.roads, clear: [...(def.clear || []), { x: st.x, z: st.z, r: 14 }, ...(def.intro ? [{ x: st.x + Math.sin(st.h) * 18, z: st.z + Math.cos(st.h) * 18, r: 24 }] : [])], biome: def.zone, night: def.night });
   spawnPlayer(game.car, st);
-  ms = { def, t: 0, kills: 0, score: 0, dmg: 0, roadkill: 0, ended: false, won: false, allyWarn: 0, objKey: '', concordOK: game.mode !== 'story' };
+  ms = { def, t: 0, kills: 0, score: 0, dmg: 0, roadkill: 0, ended: false, won: false, allyWarn: 0, objKey: '', concordOK: game.mode !== 'story' || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(game.car) };
   for (let k = 0; k < 18; k++) { const sp = spotNear(0, 0, 20, BOUND - 15, 2); if (sp) spawnCrate(k % 2 ? 'ammo' : 'repair', sp[0], sp[1]); }
   def.setup(ms);
   game.state = 'play';
@@ -7160,7 +7160,7 @@ function renderPaint() {
   $('#paint').innerHTML = `<div class="uphead"><h3>Paint shop</h3><span class="scrap">${tot} energy core${tot === 1 ? '' : 's'} found</span></div><div class="pr"><span>Body</span>${body}</div><div class="pr"><span>Arms and legs</span>${acc}</div>`;
 }
 function renderCars() {
-  $('#clist').innerHTML = Object.entries(CARS).map(([k, c]) => `<button class="card${k === game.car ? ' sel' : ''}" data-car="${k}"${(k === 'rook' && rookLocked()) || storyOnly(k) ? ' disabled style="opacity:.45;cursor:default"' : ''}><h3 class="rn" data-rn="${k}" title="Click to rename">${c.name}</h3><p>${storyOnly(k) ? 'Free play and free roam only.' : k === 'rook' && rookLocked() ? 'Locked. Rook joins the squad in story chapter 3.' : c.desc}</p><p class="lo">Weapons: ${(LOADOUT[k] || LOADOUT.muscle).map(x => WP[x].name).join(' · ')}</p>${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</span></div>`).join('')}${BOT[k] ? `<div class="mtag on">Transforms (T): ${BOT[k].name}, ${BOT[k].role} · G: ${BOT[k].sp}</div>` : ''}</button>`).join('');
+  $('#clist').innerHTML = Object.entries(CARS).filter(([k]) => k !== 'volcanicus').map(([k, c]) => `<button class="card${k === game.car ? ' sel' : ''}" data-car="${k}"${(k === 'rook' && rookLocked()) || storyOnly(k) ? ' disabled style="opacity:.45;cursor:default"' : ''}><h3 class="rn" data-rn="${k}" title="Click to rename">${c.name}</h3><p>${storyOnly(k) ? 'Free play and free roam only.' : k === 'rook' && rookLocked() ? 'Locked. Rook joins the squad in story chapter 3.' : c.desc}</p><p class="lo">Weapons: ${(LOADOUT[k] || LOADOUT.muscle).map(x => WP[x].name).join(' · ')}</p>${c.stats.map((v, i) => `<div class="stat"><span>${STAT_NAMES[i]}</span><span class="pips">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= v ? 'on' : ''}"></i>`).join('')}</span></div>`).join('')}${BOT[k] ? `<div class="mtag on">Transforms (T): ${BOT[k].name}, ${BOT[k].role} · G: ${BOT[k].sp}</div>` : ''}</button>`).join('');
   const u = upOf(game.car);
   $('#upg').innerHTML = `<div class="uphead"><h3>Upgrade the ${CARS[game.car].name.toLowerCase()}</h3><span class="scrap">${save.scrap} scrap</span></div><div class="uplist">` + UPG.map(x => {
     const lv = u[x.k], cost = UPG_COST[lv], can = lv < 3 && save.scrap >= cost;
@@ -7190,7 +7190,7 @@ $('#deploy').onclick = () => startCurrent();
 $('#resume').onclick = resumeGame;
 $('#restart').onclick = () => startCurrent();
 function renderSwap() {
-  $('#swapl').innerHTML = Object.entries(CARS).map(([k, c]) => { const no = (k === 'rook' && rookLocked()) || storyOnly(k); return `<button class="btn ghost${P && k === P.kind ? ' sel' : ''}" data-swap="${k}"${no ? ' disabled title="Not available here"' : ''}>${c.name}</button>`; }).join('');
+  $('#swapl').innerHTML = Object.entries(CARS).filter(([k]) => k !== 'volcanicus').map(([k, c]) => { const no = (k === 'rook' && rookLocked()) || storyOnly(k); return `<button class="btn ghost${P && k === P.kind ? ' sel' : ''}" data-swap="${k}"${no ? ' disabled title="Not available here"' : ''}>${c.name}</button>`; }).join('');
 }
 $('#swapb').onclick = () => { const l = $('#swapl'); l.classList.toggle('on'); if (l.classList.contains('on')) renderSwap(); };
 $('#swapl').onclick = e => {
