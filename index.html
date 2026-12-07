@@ -161,7 +161,7 @@ body.cine #hud,body.cine #xhair{display:none!important}
   <div id="toast"></div>
   <div id="vig"></div>
   <div id="spawnp"><h4>Spawn</h4><button data-sp="raiders">Raider gang</button><button data-sp="hollow">Hollow mech</button><button data-sp="jets">Fighter jets</button><button data-sp="heli">Gunship</button><button data-sp="beast">Feral Primal</button><button data-sp="fortress">War-fortress</button><button data-sp="crates">Supply crates</button><button data-sp="clear">Clear enemies</button><button data-sp="overlord">Overlord (boss)</button><button data-sp="boats">Gunboats</button><button data-sp="squid">Deepmaw (sea boss)</button><button data-sp="patrols">Patrols: on</button><button data-sp="auto">Auto-spawn: off</button><small id="spn"></small><h4>Base</h4><button data-sp="b_turret">Turret · 250</button><button data-sp="b_wall">Wall · 80</button><button data-sp="b_pad">Repair pad · 300</button><h4>World</h4><button data-sp="time">Time: cycle</button><button data-sp="weather">Weather: auto</button><small id="atm"></small></div>
-  <div id="help">T vehicle / robot · F third form (siege, or Rook's gunship) · RMB bite / pounce (Primals) · C Concord · Esc pause · M sound · N music</div>
+  <div id="help">T vehicle / robot · F third form (siege, or Rook's gunship) · E bite / pounce (Primals) · C Concord · Esc pause · M sound · N music</div>
 </div>
 
 <div id="cine"><div class="lb t"></div><div class="lb b"></div><div id="ctitle"><small></small><h2></h2></div><div id="cbox"><div id="cwho"></div><div id="cline"></div></div><button class="btn ghost small" id="cskip">Skip scene</button><p>Click or any key: next line · Esc: skip</p></div>
@@ -344,7 +344,7 @@ const GLBK = {
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .7, square: [.85, 0], arms: [[.25, -1, .12], [.12, -.75, .6]],
     wing: { L: ['Bone_L_Wing_01(mirrored)_032', 'Bone_L_Wing_02(mirrored)_033'], R: ['Bone_R_Wing_01_036', 'Bone_R_Wing_02_037'] },
     birdHead: 'bird_Head_084', beak: ['beak_085', 'beak_the bottom_086'], birdNeck: 'bird_neck_01' },
-  volcanicus: { file: 'volcanicus.glb', sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow|Weapon/, clip: 'transform_r',
+  volcanicus: { file: 'volcanicus.glb', sc: 13.4, metal: .15, lift: 1.6, glow: .2, hideRe: /Symbol|Shadow/, clip: 'transform_r',
     feet: { r: ['Bip001_R_Toe0_010', 'Bip001_L_Toe0_06'], b: null }, mouth: 'Bip001_Head_013', mo: 2, gunR: 'Bip001_R_Hand_022',
     clips: { idle: 'idle01', hit: 'attack01', aim: 'attack_long01', dash: 'dash' }, gaitA: .6, square: [1.2, 0], arms: [[.25, -1, .12], [.12, -.75, .6]] },
 };
@@ -939,6 +939,7 @@ addEventListener('keydown', e => {
   if (game.state === 'play') {
     if (e.code === 'KeyF' && !e.repeat) toggleThird();
     if (e.code === 'KeyC' && !e.repeat) startConcord();
+    if (e.code === 'KeyE' && !e.repeat && P) P.punchReq = true;
     if (e.code === 'KeyH' && !e.repeat && P && P.alive && P.horn >= 0) sfx('horn', undefined, undefined, P.horn);
     if (e.code === 'Tab') { e.preventDefault(); if (locked()) dropLock(); else wantLock(); }
     if ((e.code === 'Escape' && performance.now() - (game.freeT || 0) > 400)) pauseGame();
@@ -5800,7 +5801,18 @@ function tickConcord(dt) {
   }
   if (!P.concordT) return;
   if (P.concordT < 0) {
-    const A = P.ca; A.t += dt; const dur = A.dur || CA; P.concordT = Math.min(-1e-4, A.t - dur); const t = A.t;
+    const A = P.ca;
+    if (A.splitT != null) {
+      // the merge clip run backwards: the colossus comes apart into the four Dinobots
+      A.splitT += dt; const k = 1 - clamp(A.splitT / A.dur, 0, 1), R = P.model.mech;
+      P.vx = P.vz = 0; P.model.g.position.set(P.x, 0, P.z); P.model.g.rotation.set(0, P.h, 0);
+      poseMech(R, { t: A.splitT }); blendMech(R, k);
+      if (Math.random() < .4) smokeP(P.x + rand(-8, 8), rand(2, 18), P.z + rand(-8, 8), 1, false, 1.4);
+      if (k < .5 && !A.splitMid) { A.splitMid = true; sfx('clank', P.x, P.z); game.shake = Math.max(game.shake, .6); }
+      if (A.splitT >= A.dur) { A.splitDone = true; endConcord(); }
+      return;
+    }
+    A.t += dt; const dur = A.dur || CA; P.concordT = Math.min(-1e-4, A.t - dur); const t = A.t;
     if (A.dur) {
       const cm = P.cm, k = clamp(t / dur, 0, 1);
       cm.g.position.set(P.x, 0, P.z); cm.g.rotation.set(0, P.h, 0);
@@ -5862,6 +5874,11 @@ function tickConcord(dt) {
 }
 function endConcord(quiet) {
   if (!P.solo) { P.concordT = 0; return; }
+  const A = P.ca;
+  if (!quiet && P.alive && A && A.dur && !A.splitDone && A.splitT == null && P.model !== P.solo.model && P.model.mech.glb) {
+    A.splitT = 0; P.concordT = -1e-4; P.shield = false; P.punchT = 0; P.vx = P.vz = 0;
+    banner('Volcanicus', 'Dinobots, disperse!'); sfx('transform'); hudForm(); return;
+  }
   if (P.squad) { for (const s of P.squad) dyn.remove(s.model.g); P.squad = null; }
   if (P.cm) { dyn.remove(P.cm.g); P.cm = null; }
   if (P.model !== P.solo.model) dyn.remove(P.model.g);
@@ -7311,7 +7328,7 @@ function hudForm() {
   el.style.display = sw.style.display = 'block';
   const ex = (P.bot.heli ? ' · <b>F</b> ' + (P.form === 'heli' ? 'land as a truck' : 'fly') : ' · <b>F</b> ' + (P.alt ? (P.bot.flier ? 'take off' : 'roll out') : 'siege mode')) + (ms && ms.concordOK && !P.concordT && (!glbSolo(P.kind) || ['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind)) ? ' · <b>C</b> ' + (['thresh', 'cinderhorn', 'mirehulk', 'skyrend'].includes(P.kind) ? 'Volcanicus' : 'Concord') : '');
   const fl = P.bot.flier ? (mouseLook() && locked() ? `<b>Mouse</b> steer · <b>W</b>/<b>S</b> throttle · <b>A</b>/<b>D</b> roll · <b>Shift</b> boost · <b>T</b> drop as a robot · <b>G</b> ${P.bot.sp.toLowerCase()}` : `<b>T</b> drop as a robot · <b>Space</b> climb · <b>Q</b> dive · <b>Shift</b> boost · <b>G</b> ${P.bot.sp.toLowerCase()}`) + ex : '';
-  el.innerHTML = P.tfDir || P.hfDir ? 'Transforming…' : P.form === 'heli' && fl ? fl : P.form === 'heli' ? '<b>T</b> land as Rook · <b>F</b> land as a truck · <b>Space</b> climb · <b>Q</b> descend · <b>Shift</b> boost · <b>G</b> rockets' : P.concordT > 0 ? ((P.ca && P.ca.isDino) ? 'Volcanicus' : 'Concord') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield · <b>G</b> quake' : P.form === 'robot' ? (P.bot.flier ? '<b>T</b> take off' : P.bot.beast ? '<b>T</b> beast form' : '<b>T</b> drive') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>RMB</b> punch · <b>Q</b> shield' + ex : (P.alt ? '<b>Siege mode</b> · ' : '') + `<b>T</b> stand up as ${P.bot.as}` + (P.bot.beast ? ' · <b>RMB</b> ' + (P.kind === 'bastion' ? 'gore' : 'bite') : '') + ex;
+  el.innerHTML = P.tfDir || P.hfDir ? 'Transforming…' : P.form === 'heli' && fl ? fl : P.form === 'heli' ? '<b>T</b> land as Rook · <b>F</b> land as a truck · <b>Space</b> climb · <b>Q</b> descend · <b>Shift</b> boost · <b>G</b> rockets' : P.concordT > 0 ? ((P.ca && P.ca.isDino) ? 'Volcanicus' : 'Concord') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>E</b> punch · <b>Q</b> shield · <b>G</b> quake' : P.form === 'robot' ? (P.bot.flier ? '<b>T</b> take off' : P.bot.beast ? '<b>T</b> beast form' : '<b>T</b> drive') + ' · <b>Space</b> jump · <b>Shift</b> dash · <b>E</b> punch · <b>Q</b> shield' + ex : (P.alt ? '<b>Siege mode</b> · ' : '') + `<b>T</b> stand up as ${P.bot.as}` + (P.bot.beast ? ' · <b>E</b> ' + (P.kind === 'bastion' ? 'gore' : 'bite') : '') + ex;
 }
 function updateHud(dt) {
   const hf = clamp(P.hp / P.max, 0, 1);
